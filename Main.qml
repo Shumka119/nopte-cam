@@ -38,6 +38,21 @@ Window {
                 console.log(fileName)
             }
         }
+        recorder: MediaRecorder {
+            id: recorder
+            mediaFormat {
+                fileFormat: MediaFormat.MPEG4
+                videoCodec: MediaFormat.VideoCodec.H264
+                audioCodec: MediaFormat.AudioCodec.AAC
+            }
+            quality: MediaRecorder.NormalQuality
+            onErrorOccurred: (error, errorString) => console.log("Recorder error:", errorString)
+            onRecorderStateChanged: {
+                if (recorder.recorderState === MediaRecorder.StoppedState)
+                    console.log("Video saved:", recorder.actualLocation)
+            }
+        }
+        audioInput: AudioInput {}
         videoOutput: videoOutput
     }
 
@@ -105,6 +120,23 @@ Window {
                     var picturesDir = StandardPaths.writableLocation(StandardPaths.PicturesLocation)
                     var filePath = localPath(picturesDir) + "/NopteCam_" + timestamp + ".jpg"
                     imageCapture.captureToFile(filePath)
+                }
+            }
+
+            Button {
+                text: recorder.recorderState === MediaRecorder.RecordingState ? qsTr("Stop Recording") : qsTr("Record")
+                enabled: camera.active
+                onClicked: {
+                    if (recorder.recorderState === MediaRecorder.RecordingState) {
+                        recorder.stop()
+                    } else {
+                        var d = new Date()
+                        var pad = function(n) { return n < 10 ? "0" + n : String(n) }
+                        var ts = d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + "_" +
+                                 pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds())
+                        recorder.outputLocation = StandardPaths.writableLocation(StandardPaths.MoviesLocation) + "/NopteCam_" + ts + ".mp4"
+                        recorder.record()
+                    }
                 }
             }
 
