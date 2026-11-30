@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Window
 import QtQuick.Controls
 import QtMultimedia
+import QtCore
 
 Window {
     id: window
@@ -12,6 +13,15 @@ Window {
 
     color: "#1e1e1e"
 
+    function localPath(u) {
+        var s = u.toString()
+        var prefix = (Qt.platform.os === "windows") ? "file:///" : "file://"
+        if (s.indexOf(prefix) === 0) {
+            s = s.substring(prefix.length)
+        }
+        return decodeURIComponent(s)
+    }
+
     MediaDevices {
         id: mediaDevices
     }
@@ -21,6 +31,12 @@ Window {
         camera: Camera {
             id: camera
             cameraDevice: mediaDevices.defaultCamera
+        }
+        imageCapture: ImageCapture {
+            id: imageCapture
+            onImageSaved: (requestId, fileName) => {
+                console.log(fileName)
+            }
         }
         videoOutput: videoOutput
     }
@@ -74,6 +90,24 @@ Window {
                 }
             }
 
+            Button {
+                text: qsTr("Take Photo")
+                enabled: camera.active && imageCapture.readyForCapture
+                onClicked: {
+                    var d = new Date()
+                    var pad = function(n) { return n < 10 ? "0" + n : String(n); }
+                    var timestamp = d.getFullYear() +
+                                   pad(d.getMonth() + 1) +
+                                   pad(d.getDate()) + "_" +
+                                   pad(d.getHours()) +
+                                   pad(d.getMinutes()) +
+                                   pad(d.getSeconds())
+                    var picturesDir = StandardPaths.writableLocation(StandardPaths.PicturesLocation)
+                    var filePath = localPath(picturesDir) + "/NopteCam_" + timestamp + ".jpg"
+                    imageCapture.captureToFile(filePath)
+                }
+            }
+
             ComboBox {
                 id: cameraSelector
                 model: mediaDevices.videoInputs
@@ -85,3 +119,4 @@ Window {
         }
     }
 }
+
