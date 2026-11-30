@@ -19,6 +19,9 @@ qt_add_qml_module(NopteCamApp
     VERSION 1.0
     QML_FILES
         Main.qml
+    SOURCES
+        src/VideoFixer.h
+        src/VideoFixer.cpp
 )
 
 target_link_libraries(NopteCamApp PRIVATE
@@ -27,5 +30,7 @@ target_link_libraries(NopteCamApp PRIVATE
     Qt6::Quick
     Qt6::Multimedia
 )
+
+target_include_directories(NopteCamApp PRIVATE src)
 
 

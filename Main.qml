@@ -13,6 +13,12 @@ Window {
 
     color: "#1e1e1e"
 
+    VideoFixer {
+        id: videoFixer
+        onFinished: (path) => console.log("Video fixed successfully:", path)
+        onFailed: (message) => console.log("Video fix failed:", message)
+    }
+
     function localPath(u) {
         var s = u.toString()
         var prefix = (Qt.platform.os === "windows") ? "file:///" : "file://"
@@ -67,8 +73,10 @@ Window {
             quality: MediaRecorder.NormalQuality
             onErrorOccurred: (error, errorString) => console.log("Recorder error:", errorString)
             onRecorderStateChanged: {
-                if (recorder.recorderState === MediaRecorder.StoppedState)
+                if (recorder.recorderState === MediaRecorder.StoppedState) {
                     console.log("Video saved:", recorder.actualLocation)
+                    videoFixer.fix(recorder.actualLocation)
+                }
             }
         }
         audioInput: AudioInput {}
@@ -144,7 +152,7 @@ Window {
 
             Button {
                 text: recorder.recorderState === MediaRecorder.RecordingState ? qsTr("Stop Recording") : qsTr("Record")
-                enabled: camera.active
+                enabled: camera.active && !videoFixer.busy
                 onClicked: {
                     if (recorder.recorderState === MediaRecorder.RecordingState) {
                         recorder.stop()
