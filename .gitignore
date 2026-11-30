@@ -19,7 +19,7 @@
 # 2. CMake build directories and artifacts
 cmake-build-*/
 [Bb]uild/
-[Bb]uild-*/
+[Bb]uild[-_]*/
 bin/
 lib/
 
@@ -97,4 +97,3 @@ vcpkg_installed/
 # Test output & cache
 Testing/
 .cache/
-
