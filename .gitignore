@@ -1,47 +1,27 @@
-# Prerequisites
-*.d
+# ==========================================
+# C++, Qt 6, CMake & CLion .gitignore
+# ==========================================
 
-# Compiled Object files
-*.slo
-*.lo
-*.o
-*.obj
+# 1. IDE & Editor specific files and folders
+# CLion / JetBrains
+.idea/
+*.iml
+*.iws
+.cls-cache/
 
-# Precompiled Headers
-*.gch
-*.pch
+# VS Code
+.vscode/
+*.code-workspace
 
-# Linker files
-*.ilk
+# Obsidian (if used)
+.obsidian/
 
-# Debugger Files
-*.pdb
-
-# Compiled Dynamic libraries
-*.so
-*.dylib
-*.dll
-*.so.*
-
-# Fortran module files
-*.mod
-*.smod
-
-# Compiled Static libraries
-*.lai
-*.la
-*.a
-*.lib
-
-# Executables
-*.exe
-*.out
-*.app
-
-# Build directories
+# 2. CMake build directories and artifacts
+cmake-build-*/
 [Bb]uild/
 [Bb]uild-*/
-cmake-build-*/
+bin/
+lib/
 
 # CMake generated files
 CMakeFiles/
@@ -50,19 +30,71 @@ cmake_install.cmake
 Makefile
 install_manifest.txt
 compile_commands.json
+*.cmake.in
 
-# Temporary files
-*.tmp
-*.log
+# 3. Operating System / System files
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Linux / Backup files
+*~
 *.bak
 *.swp
+*.swo
+.directory
 
-# vcpkg
-vcpkg_installed/
-
-# debug information files
+# ==========================================
+# C++ & Qt Compiled Objects and Libraries
+# ==========================================
+*.d
+*.slo
+*.lo
+*.o
+*.obj
+*.gch
+*.pch
+*.ilk
+*.pdb
 *.dwo
 
-# test output & cache
+# Compiled Dynamic / Static libraries
+*.so
+*.dylib
+*.dll
+*.so.*
+*.lai
+*.la
+*.a
+*.lib
+
+# Executables & App bundles
+*.exe
+*.out
+*.app
+
+# Qt specific / Autogen / MOC / UIC / RCC
+*_autogen/
+.qt/
+.qmake.stash
+
+# Temporary / Log files
+*.tmp
+*.log
+*.user
+
+# Package managers / Dependency folders
+vcpkg_installed/
+
+# Test output & cache
 Testing/
 .cache/
+
