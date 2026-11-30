@@ -30,7 +30,7 @@ Window {
         id: captureSession
         camera: Camera {
             id: camera
-            cameraDevice: mediaDevices.defaultCamera
+            cameraDevice: mediaDevices.defaultVideoInput
         }
         imageCapture: ImageCapture {
             id: imageCapture
