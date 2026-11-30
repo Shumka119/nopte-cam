@@ -31,6 +31,25 @@ Window {
         camera: Camera {
             id: camera
             cameraDevice: mediaDevices.defaultVideoInput
+            function pickBestFormat() {
+                var formats = cameraDevice.videoFormats
+                var best = null
+                for (var i = 0; i < formats.length; i++) {
+                    var f = formats[i]
+                    if (f.maxFrameRate < 29)
+                        continue
+                    if (best === null ||
+                        f.resolution.width * f.resolution.height > best.resolution.width * best.resolution.height)
+                        best = f
+                }
+                if (best !== null) {
+                    cameraFormat = best
+                    console.log("Using format:", best.resolution.width + "x" + best.resolution.height,
+                                "fps", best.minFrameRate + "-" + best.maxFrameRate, "pixelFormat", best.pixelFormat)
+                }
+            }
+
+            Component.onCompleted: pickBestFormat()
         }
         imageCapture: ImageCapture {
             id: imageCapture
@@ -146,6 +165,7 @@ Window {
                 textRole: "description"
                 onActivated: (index) => {
                     camera.cameraDevice = mediaDevices.videoInputs[index]
+                    camera.pickBestFormat()
                 }
             }
         }
