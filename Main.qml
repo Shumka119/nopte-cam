@@ -79,7 +79,9 @@ Window {
                 }
             }
         }
-        audioInput: AudioInput {}
+        audioInput: AudioInput {
+            id: audioInput
+        }
         videoOutput: videoOutput
     }
 
@@ -218,11 +220,41 @@ Window {
 
             ComboBox {
                 id: cameraSelector
+                width: 220
                 model: mediaDevices.videoInputs
                 textRole: "description"
                 onActivated: (index) => {
                     camera.cameraDevice = mediaDevices.videoInputs[index]
                     camera.pickBestFormat()
+                }
+            }
+
+            ComboBox {
+                id: micSelector
+                width: 220
+                model: mediaDevices.audioInputs
+                textRole: "description"
+                enabled: recorder.recorderState !== MediaRecorder.RecordingState
+
+                contentItem: Text {
+                    leftPadding: 6
+                    rightPadding: micSelector.indicator.width + micSelector.spacing
+                    text: micSelector.displayText
+                    elide: Text.ElideRight
+                    verticalAlignment: Text.AlignVCenter
+                }
+
+                onActivated: (index) => {
+                    audioInput.device = mediaDevices.audioInputs[index]
+                }
+
+                Component.onCompleted: {
+                    for (var i = 0; i < mediaDevices.audioInputs.length; i++) {
+                        if (mediaDevices.audioInputs[i].id === mediaDevices.defaultAudioInput.id) {
+                            currentIndex = i
+                            break
+                        }
+                    }
                 }
             }
         }
