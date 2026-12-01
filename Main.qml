@@ -108,6 +108,36 @@ Window {
         }
     }
 
+    Row {
+        anchors.left: videoOutput.left
+        anchors.top: videoOutput.top
+        anchors.margins: 16
+        spacing: 8
+        visible: recorder.recorderState === MediaRecorder.RecordingState
+
+        Rectangle {
+            width: 14
+            height: 14
+            radius: 7
+            color: "red"
+            anchors.verticalCenter: parent.verticalCenter
+        }
+
+        Text {
+            color: "white"
+            font.pixelSize: 18
+            font.bold: true
+            style: Text.Outline
+            styleColor: "black"
+            text: {
+                var total = Math.floor(recorder.duration / 1000)
+                var m = Math.floor(total / 60)
+                var s = total % 60
+                return (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s
+            }
+        }
+    }
+
     // Control bar at the bottom
     Rectangle {
         id: controlBar
