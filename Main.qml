@@ -138,6 +138,25 @@ Window {
         }
     }
 
+    Rectangle {
+        anchors.left: videoOutput.left
+        anchors.top: videoOutput.top
+        anchors.margins: 16
+        width: processingText.implicitWidth + 24
+        height: processingText.implicitHeight + 12
+        radius: 6
+        color: "#99000000"
+        visible: videoFixer.busy
+
+        Text {
+            id: processingText
+            anchors.centerIn: parent
+            color: "white"
+            font.pixelSize: 16
+            text: qsTr("Processing video...")
+        }
+    }
+
     // Control bar at the bottom
     Rectangle {
         id: controlBar
