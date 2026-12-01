@@ -39,7 +39,7 @@ Developed and tested on Linux. Windows support is planned but has not been teste
 - [x] Photo capture
 - [x] Video recording with audio
 - [x] Recording indicator with timer
-- [x] Microphone selection
+- [] Microphone selection
 - [ ] Custom save folders
 - [ ] Resolution and FPS selection
 - [ ] Camera settings (focus, exposure, white balance, zoom)
