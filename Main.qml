@@ -184,24 +184,6 @@ Window {
             }
 
             Button {
-                text: qsTr("Take Photo")
-                enabled: camera.active && imageCapture.readyForCapture
-                onClicked: {
-                    var d = new Date()
-                    var pad = function(n) { return n < 10 ? "0" + n : String(n); }
-                    var timestamp = d.getFullYear() +
-                                   pad(d.getMonth() + 1) +
-                                   pad(d.getDate()) + "_" +
-                                   pad(d.getHours()) +
-                                   pad(d.getMinutes()) +
-                                   pad(d.getSeconds())
-                    var picturesDir = StandardPaths.writableLocation(StandardPaths.PicturesLocation)
-                    var filePath = localPath(picturesDir) + "/NopteCam_" + timestamp + ".jpg"
-                    imageCapture.captureToFile(filePath)
-                }
-            }
-
-            Button {
                 text: recorder.recorderState === MediaRecorder.RecordingState ? qsTr("Stop Recording") : qsTr("Record")
                 enabled: camera.active && !videoFixer.busy
                 onClicked: {
@@ -257,6 +239,54 @@ Window {
                     }
                 }
             }
+        }
+    }
+
+    Button {
+        id: takePhotoButton
+        enabled: camera.active && imageCapture.readyForCapture
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.margins: 16
+
+        width: 72
+        height: 72
+        padding: 0
+
+        background: Rectangle {
+            anchors.fill: parent
+            radius: width / 2
+            color: "transparent"
+            border.width: 4
+            border.color: takePhotoButton.enabled ? "white" : "gray"
+        }
+
+        contentItem: Rectangle {
+            anchors.centerIn: parent
+            width: 54
+            height: 54
+            radius: width / 2
+            color: takePhotoButton.enabled ? "white" : "gray"
+
+            scale: takePhotoButton.pressed ? 0.8 : 1.0
+
+            Behavior on scale {
+                NumberAnimation { duration: 120 }
+            }
+        }
+
+        onClicked: {
+            var d = new Date()
+            var pad = function(n) { return n < 10 ? "0" + n : String(n); }
+            var timestamp = d.getFullYear() +
+                           pad(d.getMonth() + 1) +
+                           pad(d.getDate()) + "_" +
+                           pad(d.getHours()) +
+                           pad(d.getMinutes()) +
+                           pad(d.getSeconds())
+            var picturesDir = StandardPaths.writableLocation(StandardPaths.PicturesLocation)
+            var filePath = localPath(picturesDir) + "/NopteCam_" + timestamp + ".jpg"
+            imageCapture.captureToFile(filePath)
         }
     }
 }
