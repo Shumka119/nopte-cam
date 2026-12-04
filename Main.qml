@@ -3,6 +3,7 @@ import QtQuick.Window
 import QtQuick.Controls
 import QtMultimedia
 import QtCore
+import QtQuick.Effects
 
 Window {
     id: window
@@ -26,6 +27,17 @@ Window {
             s = s.substring(prefix.length)
         }
         return decodeURIComponent(s)
+    }
+
+    function fileUrl(path) {
+        var s = localPath(path).replace(/\\/g, "/")
+        if (s === "") {
+            return ""
+        }
+        if (Qt.platform.os === "windows" && s.charAt(0) !== "/") {
+            s = "/" + s
+        }
+        return "file://" + s
     }
 
     MediaDevices {
@@ -159,7 +171,6 @@ Window {
         }
     }
 
-    // Control bar at the bottom
     Rectangle {
         id: controlBar
         height: 60
@@ -242,51 +253,107 @@ Window {
         }
     }
 
-    Button {
-        id: takePhotoButton
-        enabled: camera.active && imageCapture.readyForCapture
+    Column {
         anchors.right: parent.right
+        anchors.rightMargin: 16
         anchors.verticalCenter: parent.verticalCenter
-        anchors.margins: 16
+        spacing: 16
 
-        width: 72
-        height: 72
-        padding: 0
+        Button {
+            id: takePhotoButton
+            enabled: camera.active && imageCapture.readyForCapture
 
-        background: Rectangle {
-            anchors.fill: parent
-            radius: width / 2
-            color: "transparent"
-            border.width: 4
-            border.color: takePhotoButton.enabled ? "white" : "gray"
-        }
+            width: 72
+            height: 72
+            padding: 0
 
-        contentItem: Rectangle {
-            anchors.centerIn: parent
-            width: 54
-            height: 54
-            radius: width / 2
-            color: takePhotoButton.enabled ? "white" : "gray"
+            background: Rectangle {
+                anchors.fill: parent
+                radius: width / 2
+                color: "transparent"
+                border.width: 4
+                border.color: takePhotoButton.enabled ? "white" : "gray"
+            }
 
-            scale: takePhotoButton.pressed ? 0.8 : 1.0
+            contentItem: Rectangle {
+                anchors.centerIn: parent
+                width: 54
+                height: 54
+                radius: width / 2
+                color: takePhotoButton.enabled ? "white" : "gray"
 
-            Behavior on scale {
-                NumberAnimation { duration: 120 }
+                scale: takePhotoButton.pressed ? 0.8 : 1.0
+
+                Behavior on scale {
+                    NumberAnimation { duration: 120 }
+                }
+            }
+
+            onClicked: {
+                var d = new Date()
+                var pad = function(n) { return n < 10 ? "0" + n : String(n); }
+                var timestamp = d.getFullYear() +
+                               pad(d.getMonth() + 1) +
+                               pad(d.getDate()) + "_" +
+                               pad(d.getHours()) +
+                               pad(d.getMinutes()) +
+                               pad(d.getSeconds())
+                var picturesDir = StandardPaths.writableLocation(StandardPaths.PicturesLocation)
+                var filePath = localPath(picturesDir) + "/NopteCam_" + timestamp + ".jpg"
+                imageCapture.captureToFile(filePath)
             }
         }
 
-        onClicked: {
-            var d = new Date()
-            var pad = function(n) { return n < 10 ? "0" + n : String(n); }
-            var timestamp = d.getFullYear() +
-                           pad(d.getMonth() + 1) +
-                           pad(d.getDate()) + "_" +
-                           pad(d.getHours()) +
-                           pad(d.getMinutes()) +
-                           pad(d.getSeconds())
-            var picturesDir = StandardPaths.writableLocation(StandardPaths.PicturesLocation)
-            var filePath = localPath(picturesDir) + "/NopteCam_" + timestamp + ".jpg"
-            imageCapture.captureToFile(filePath)
+        Item {
+            width: takePhotoButton.width
+            height: galleryButton.height
+
+            Button {
+                id: galleryButton
+                anchors.horizontalCenter: parent.horizontalCenter
+
+                width: 64
+                height: 64
+                padding: 0
+
+                background: Rectangle {
+                    anchors.fill: parent
+                    radius: width / 2
+                    color: "#802f2f2f"
+                    border.width: galleryButton.pressed ? 2 : 0
+                    border.color: galleryButton.pressed ? "white" : "transparent"
+                }
+
+                contentItem: Item {
+                    anchors.fill: parent
+
+                    Image {
+                        anchors.centerIn: parent
+                        width: 32
+                        height: 32
+                        source: "resources/icons/image-icon.svg"
+                        sourceSize.width: 64
+                        sourceSize.height: 64
+                        fillMode: Image.PreserveAspectFit
+                    }
+                }
+
+                scale: galleryButton.pressed ? 0.9 : 1.0
+
+                Behavior on scale {
+                    NumberAnimation { duration: 120 }
+                }
+
+                onClicked: {
+                    // StandardPaths returns a file:// URL to the folder where photos are saved.
+                    var url = window.fileUrl(StandardPaths.writableLocation(StandardPaths.PicturesLocation))
+                    if (url === "")
+                        return
+
+                    if (!Qt.openUrlExternally(url))
+                        console.warn("Failed to open gallery folder:", url)
+                }
+            }
         }
     }
 }
