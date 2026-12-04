@@ -12,6 +12,8 @@ Window {
     visible: true
     title: qsTr("NopteCam")
 
+    property bool videoMode: false
+
     color: "#1e1e1e"
 
     VideoFixer {
@@ -102,7 +104,6 @@ Window {
         anchors.fill: parent
         fillMode: VideoOutput.PreserveAspectFit
 
-        // Overlay status / info if camera is not available or loading
         Rectangle {
             anchors.centerIn: parent
             width: 400
@@ -177,7 +178,7 @@ Window {
         anchors.bottom: parent.bottom
         anchors.left: parent.left
         anchors.right: parent.right
-        color: "#cc111111"
+        color: "transparent"
 
         Row {
             anchors.centerIn: parent
@@ -259,9 +260,53 @@ Window {
         anchors.verticalCenter: parent.verticalCenter
         spacing: 16
 
+        Item {
+            width: takePhotoButton.width
+            height: galleryButton.height
+
+            Button {
+                id: video_photoButton
+                anchors.horizontalCenter: parent.horizontalCenter
+
+                width: 64
+                height: 64
+                padding: 0
+
+                background: Rectangle {
+                    anchors.fill: parent
+                    radius: width / 2
+                    color: "#802f2f2f"
+                    border.width: video_photoButton.pressed ? 2 : 0
+                    border.color: video_photoButton.pressed ? "white" : "transparent"
+                }
+
+                contentItem: Item {
+                    anchors.fill: parent
+
+                    Image {
+                        anchors.centerIn: parent
+                        width: 36
+                        height: 36
+                        source: window.videoMode ? "resources/icons/camera-icon.svg" : "resources/icons/video-icon.svg"
+                        sourceSize.width: 64
+                        sourceSize.height: 64
+                        fillMode: Image.PreserveAspectFit
+                    }
+                }
+
+                scale: video_photoButton.pressed ? 0.9 : 1.0
+
+                Behavior on scale {
+                    NumberAnimation { duration: 120 }
+                }
+
+                onClicked: window.videoMode = !window.videoMode
+            }
+        }
+
         Button {
             id: takePhotoButton
-            enabled: camera.active && imageCapture.readyForCapture
+            enabled: camera.active && (window.videoMode || imageCapture.readyForCapture)
 
             width: 72
             height: 72
@@ -270,26 +315,39 @@ Window {
             background: Rectangle {
                 anchors.fill: parent
                 radius: width / 2
-                color: "transparent"
+                color: window.videoMode ? (takePhotoButton.enabled ? "white" : "gray") : "transparent"
                 border.width: 4
                 border.color: takePhotoButton.enabled ? "white" : "gray"
             }
 
-            contentItem: Rectangle {
-                anchors.centerIn: parent
-                width: 54
-                height: 54
-                radius: width / 2
-                color: takePhotoButton.enabled ? "white" : "gray"
+            contentItem: Item {
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: window.videoMode ? 32 : 66
+                    height: window.videoMode ? 32 : 66
+                    radius: width / 2
+                    color: window.videoMode ? (takePhotoButton.enabled ? "#E53935" : "#555555") : (takePhotoButton.enabled ? "white" : "gray")
 
-                scale: takePhotoButton.pressed ? 0.8 : 1.0
+                    scale: takePhotoButton.pressed ? 0.8 : 1.0
 
-                Behavior on scale {
-                    NumberAnimation { duration: 120 }
+                    Behavior on scale {
+                        NumberAnimation { duration: 120 }
+                    }
+
+                    Behavior on width {
+                        NumberAnimation { duration: 120 }
+                    }
+
+                    Behavior on height {
+                        NumberAnimation { duration: 120 }
+                    }
                 }
             }
 
             onClicked: {
+                if (window.videoMode)
+                    return
+
                 var d = new Date()
                 var pad = function(n) { return n < 10 ? "0" + n : String(n); }
                 var timestamp = d.getFullYear() +
@@ -329,8 +387,8 @@ Window {
 
                     Image {
                         anchors.centerIn: parent
-                        width: 32
-                        height: 32
+                        width: 36
+                        height: 36
                         source: "resources/icons/image-icon.svg"
                         sourceSize.width: 64
                         sourceSize.height: 64
@@ -345,7 +403,6 @@ Window {
                 }
 
                 onClicked: {
-                    // StandardPaths returns a file:// URL to the folder where photos are saved.
                     var url = window.fileUrl(StandardPaths.writableLocation(StandardPaths.PicturesLocation))
                     if (url === "")
                         return
