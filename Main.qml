@@ -13,6 +13,7 @@ Window {
     title: qsTr("NopteCam")
 
     property bool videoMode: false
+    property bool recordingUi: recorder.recorderState === MediaRecorder.RecordingState
 
     color: "#1e1e1e"
 
@@ -195,23 +196,6 @@ Window {
                 }
             }
 
-            Button {
-                text: recorder.recorderState === MediaRecorder.RecordingState ? qsTr("Stop Recording") : qsTr("Record")
-                enabled: camera.active && !videoFixer.busy
-                onClicked: {
-                    if (recorder.recorderState === MediaRecorder.RecordingState) {
-                        recorder.stop()
-                    } else {
-                        var d = new Date()
-                        var pad = function(n) { return n < 10 ? "0" + n : String(n) }
-                        var ts = d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + "_" +
-                                 pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds())
-                        recorder.outputLocation = StandardPaths.writableLocation(StandardPaths.MoviesLocation) + "/NopteCam_" + ts + ".mp4"
-                        recorder.record()
-                    }
-                }
-            }
-
             ComboBox {
                 id: cameraSelector
                 width: 220
@@ -261,8 +245,9 @@ Window {
         spacing: 16
 
         Item {
-            width: takePhotoButton.width
+            width: takePhoto_VideoButton.width
             height: galleryButton.height
+            visible: !window.recordingUi
 
             Button {
                 id: video_photoButton
@@ -305,8 +290,9 @@ Window {
         }
 
         Button {
-            id: takePhotoButton
-            enabled: camera.active && (window.videoMode || imageCapture.readyForCapture)
+            id: takePhoto_VideoButton
+            enabled: camera.active && (window.videoMode ? !videoFixer.busy : imageCapture.readyForCapture)
+            visible: !window.recordingUi
 
             width: 72
             height: 72
@@ -315,9 +301,9 @@ Window {
             background: Rectangle {
                 anchors.fill: parent
                 radius: width / 2
-                color: window.videoMode ? (takePhotoButton.enabled ? "white" : "gray") : "transparent"
+                color: window.videoMode ? (takePhoto_VideoButton.enabled ? "white" : "gray") : "transparent"
                 border.width: 4
-                border.color: takePhotoButton.enabled ? "white" : "gray"
+                border.color: takePhoto_VideoButton.enabled ? "white" : "gray"
             }
 
             contentItem: Item {
@@ -326,9 +312,9 @@ Window {
                     width: window.videoMode ? 32 : 66
                     height: window.videoMode ? 32 : 66
                     radius: width / 2
-                    color: window.videoMode ? (takePhotoButton.enabled ? "#E53935" : "#555555") : (takePhotoButton.enabled ? "white" : "gray")
+                    color: window.videoMode ? (takePhoto_VideoButton.enabled ? "#E53935" : "#555555") : (takePhoto_VideoButton.enabled ? "white" : "gray")
 
-                    scale: takePhotoButton.pressed ? 0.8 : 1.0
+                    scale: takePhoto_VideoButton.pressed ? 0.8 : 1.0
 
                     Behavior on scale {
                         NumberAnimation { duration: 120 }
@@ -345,8 +331,15 @@ Window {
             }
 
             onClicked: {
-                if (window.videoMode)
+                if (window.videoMode) {
+                    var vd = new Date()
+                    var vpad = function(n) { return n < 10 ? "0" + n : String(n) }
+                    var vts = vd.getFullYear() + vpad(vd.getMonth() + 1) + vpad(vd.getDate()) + "_" +
+                              vpad(vd.getHours()) + vpad(vd.getMinutes()) + vpad(vd.getSeconds())
+                    recorder.outputLocation = StandardPaths.writableLocation(StandardPaths.MoviesLocation) + "/NopteCam_" + vts + ".mp4"
+                    recorder.record()
                     return
+                }
 
                 var d = new Date()
                 var pad = function(n) { return n < 10 ? "0" + n : String(n); }
@@ -363,8 +356,9 @@ Window {
         }
 
         Item {
-            width: takePhotoButton.width
+            width: takePhoto_VideoButton.width
             height: galleryButton.height
+            visible: !window.recordingUi
 
             Button {
                 id: galleryButton
@@ -413,5 +407,100 @@ Window {
             }
         }
     }
-}
 
+    Column {
+        visible: window.recordingUi
+        anchors.right: parent.right
+        anchors.rightMargin: 16
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: 16
+
+        Button {
+            id: snapDuringRecordButton
+            width: 64
+            height: 64
+            padding: 0
+            anchors.horizontalCenter: parent.horizontalCenter
+
+            background: Rectangle {
+                radius: width / 2
+                color: "#802f2f2f"
+            }
+            contentItem: Item {
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: 38
+                    height: 38
+                    radius: width / 2
+                    color: "white"
+                }
+            }
+
+            scale: snapDuringRecordButton.pressed ? 0.9 : 1.0
+            Behavior on scale { NumberAnimation { duration: 120 } }
+
+            onClicked: {}
+        }
+
+        Item {
+            width: 64
+            height: 136
+            anchors.horizontalCenter: parent.horizontalCenter
+
+            Rectangle {
+                anchors.fill: parent
+                radius: width / 2
+                color: "#802f2f2f"
+            }
+
+            Button {
+                id: pauseButton
+                width: 64
+                height: 64  
+                padding: 0
+                anchors.top: parent.top
+                anchors.horizontalCenter: parent.horizontalCenter
+
+                background: Item {}
+                contentItem: Item {
+                    Row {
+                        anchors.centerIn: parent
+                        spacing: 6
+                        Rectangle { width: 10; height: 28; radius: 4; color: "white" }
+                        Rectangle { width: 10; height: 28; radius: 4; color: "white" }
+                    }
+                }
+
+                scale: pauseButton.pressed ? 0.9 : 1.0
+                Behavior on scale { NumberAnimation { duration: 120 } }
+
+                onClicked: {}
+            }
+
+            Button {
+                id: stopButton
+                width: 64
+                height: 64
+                padding: 0
+                anchors.bottom: parent.bottom
+                anchors.horizontalCenter: parent.horizontalCenter
+
+                background: Item {}
+                contentItem: Item {
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: 28
+                        height: 28
+                        radius: 6
+                        color: "white"
+                    }
+                }
+
+                scale: stopButton.pressed ? 0.9 : 1.0
+                Behavior on scale { NumberAnimation { duration: 120 } }
+
+                onClicked: recorder.stop()
+            }
+        }
+    }
+}
