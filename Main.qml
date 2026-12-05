@@ -199,17 +199,6 @@ Window {
             anchors.centerIn: parent
             spacing: 20
 
-            Button {
-                text: camera.active ? qsTr("Stop Camera") : qsTr("Start Camera")
-                onClicked: {
-                    if (camera.active) {
-                        camera.stop()
-                    } else {
-                        camera.start()
-                    }
-                }
-            }
-
             ComboBox {
                 id: cameraSelector
                 width: 220
@@ -534,6 +523,55 @@ Window {
                 Behavior on scale { NumberAnimation { duration: 120 } }
 
                 onClicked: recorder.stop()
+            }
+        }
+    }
+
+    Button {
+        id: cameraToggleButton
+        width: 64
+        height: 64
+        padding: 0
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.rightMargin: 16
+        anchors.bottomMargin: 16
+        enabled: !window.recordingUi
+        opacity: enabled ? 1.0 : 0.5
+
+        background: Rectangle {
+            anchors.fill: parent
+            radius: width / 2
+            color: "#802f2f2f"
+            border.width: cameraToggleButton.pressed ? 2 : 0
+            border.color: cameraToggleButton.pressed ? "white" : "transparent"
+        }
+
+        contentItem: Item {
+            anchors.fill: parent
+
+            Image {
+                anchors.centerIn: parent
+                width: 36
+                height: 36
+                source: camera.active ? "resources/icons/eye-open.svg" : "resources/icons/eye-off.svg"
+                sourceSize.width: 64
+                sourceSize.height: 64
+                fillMode: Image.PreserveAspectFit
+            }
+        }
+
+        scale: cameraToggleButton.pressed ? 0.9 : 1.0
+
+        Behavior on scale {
+            NumberAnimation { duration: 120 }
+        }
+
+        onClicked: {
+            if (camera.active) {
+                camera.stop()
+            } else {
+                camera.start()
             }
         }
     }

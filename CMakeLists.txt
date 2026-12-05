@@ -23,6 +23,8 @@ qt_add_qml_module(NopteCamApp
         resources/icons/image-icon.svg
         resources/icons/video-icon.svg
         resources/icons/camera-icon.svg
+        resources/icons/eye-open.svg
+        resources/icons/eye-off.svg
     SOURCES
         src/VideoFixer.h
         src/VideoFixer.cpp
