@@ -15,6 +15,13 @@ Window {
     property bool videoMode: false
     property bool recordingUi: recorder.recorderState !== MediaRecorder.StoppedState
 
+    property bool menuOpen: false
+    property real menuWidth: Math.min(280, width * 0.6)
+    property real menuProgress: menuOpen ? 1 : 0
+    Behavior on menuProgress {
+        NumberAnimation { duration: 250; easing.type: Easing.InOutCubic }
+    }
+
     color: "#1e1e1e"
 
     VideoFixer {
@@ -119,7 +126,10 @@ Window {
 
     Item {
         id: contentArea
-        anchors.fill: parent
+        x: window.menuWidth * window.menuProgress
+        y: 0
+        width: window.width - x
+        height: window.height
 
         VideoOutput {
             id: videoOutput
@@ -149,6 +159,7 @@ Window {
             anchors.left: videoOutput.left
             anchors.top: videoOutput.top
             anchors.margins: 16
+            anchors.leftMargin: 96
             spacing: 8
             visible: window.recordingUi
 
@@ -179,6 +190,7 @@ Window {
             anchors.left: videoOutput.left
             anchors.top: videoOutput.top
             anchors.margins: 16
+            anchors.leftMargin: 96
             width: processingText.implicitWidth + 24
             height: processingText.implicitHeight + 12
             radius: 6
@@ -580,6 +592,122 @@ Window {
                 } else {
                     camera.start()
                 }
+            }
+        }
+
+        Button {
+            id: menuButton
+            x: 16
+            y: 16
+            width: 64
+            height: 64
+            padding: 0
+            enabled: !window.menuOpen
+            opacity: 1.0 - window.menuProgress
+            visible: opacity > 0
+
+            background: Rectangle {
+                anchors.fill: parent
+                radius: width / 2
+                color: "#802f2f2f"
+                border.width: menuButton.pressed ? 3 : 0
+                border.color: menuButton.pressed ? "white" : "transparent"
+            }
+
+            contentItem: Item {
+                anchors.fill: parent
+
+                Column {
+                    anchors.centerIn: parent
+                    spacing: 6
+                    Rectangle { width: 28; height: 4; radius: 2; color: "white" }
+                    Rectangle { width: 28; height: 4; radius: 2; color: "white" }
+                    Rectangle { width: 28; height: 4; radius: 2; color: "white" }
+                }
+            }
+
+            scale: menuButton.pressed ? 0.9 : 1.0
+            Behavior on scale { NumberAnimation { duration: 120 } }
+
+            onClicked: window.menuOpen = true
+        }
+    }
+
+    Rectangle {
+        id: sideMenu
+        width: window.menuWidth
+        height: parent.height
+        x: -width * (1 - window.menuProgress)
+        visible: window.menuProgress > 0
+        color: "#252525"
+
+        Rectangle {
+            anchors.right: parent.right
+            width: 3
+            height: parent.height
+            color: "#33ffffff"
+        }
+
+        Row {
+            id: menuHeader
+            anchors.top: parent.top
+            anchors.right: parent.right
+            anchors.topMargin: 16
+            anchors.rightMargin: 16
+            width: parent.width - 32
+            spacing: 0
+
+            Text {
+                width: menuHeader.width - closeMenuButton.width
+                height: closeMenuButton.height
+                text: qsTr("Settings")
+                color: "white"
+                font.pixelSize: 32
+                font.bold: true
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+                elide: Text.ElideRight
+            }
+
+            Button {
+                id: closeMenuButton
+                width: 64
+                height: 64
+                padding: 0
+
+                background: Rectangle {
+                    anchors.fill: parent
+                    radius: width / 2
+                    color: "#802f2f2f"
+                    border.width: closeMenuButton.pressed ? 3 : 0
+                    border.color: closeMenuButton.pressed ? "white" : "transparent"
+                }
+
+                contentItem: Item {
+                    anchors.fill: parent
+
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: 28
+                        height: 4
+                        radius: 2
+                        color: "white"
+                        rotation: 45
+                    }
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: 28
+                        height: 4
+                        radius: 2
+                        color: "white"
+                        rotation: -45
+                    }
+                }
+
+                scale: closeMenuButton.pressed ? 0.9 : 1.0
+                Behavior on scale { NumberAnimation { duration: 120 } }
+
+                onClicked: window.menuOpen = false
             }
         }
     }
