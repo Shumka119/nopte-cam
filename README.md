@@ -20,6 +20,7 @@ Files are named `NopteCam_YYYYMMDD_HHMMSS.jpg` / `.mp4`.
 - Qt 6 with Qt Quick and Qt Multimedia
 - CMake and a C++17 compiler
 - `ffmpeg` available in `PATH` (used after recording to re-encode the audio track; the video track is copied without re-encoding). If `ffmpeg` is missing, the original recording is kept as is, and in some players or messengers it may play without sound.
+- `ffprobe` available in `PATH` (usually installed together with `ffmpeg`; used to detect the recorded video pixel format so the video track is re-encoded only when needed).
 
 ## Build
 
