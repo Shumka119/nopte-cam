@@ -84,7 +84,10 @@ Window {
                 }
             }
 
-            Component.onCompleted: pickBestFormat()
+            Component.onCompleted: {
+                pickBestFormat()
+                active = true
+            }
         }
         imageCapture: ImageCapture {
             id: imageCapture
