@@ -13,7 +13,7 @@ Window {
     title: qsTr("NopteCam")
 
     property bool videoMode: false
-    property bool recordingUi: recorder.recorderState === MediaRecorder.RecordingState
+    property bool recordingUi: recorder.recorderState !== MediaRecorder.StoppedState
 
     color: "#1e1e1e"
 
@@ -41,6 +41,20 @@ Window {
             s = "/" + s
         }
         return "file://" + s
+    }
+
+    function capturePhoto() {
+        var d = new Date()
+        var pad = function(n) { return n < 10 ? "0" + n : String(n) }
+        var timestamp = d.getFullYear() +
+                        pad(d.getMonth() + 1) +
+                        pad(d.getDate()) + "_" +
+                        pad(d.getHours()) +
+                        pad(d.getMinutes()) +
+                        pad(d.getSeconds())
+        var picturesDir = StandardPaths.writableLocation(StandardPaths.PicturesLocation)
+        var filePath = localPath(picturesDir) + "/NopteCam_" + timestamp + ".jpg"
+        imageCapture.captureToFile(filePath)
     }
 
     MediaDevices {
@@ -129,13 +143,13 @@ Window {
         anchors.top: videoOutput.top
         anchors.margins: 16
         spacing: 8
-        visible: recorder.recorderState === MediaRecorder.RecordingState
+        visible: window.recordingUi
 
         Rectangle {
             width: 14
             height: 14
             radius: 7
-            color: "red"
+            color: recorder.recorderState === MediaRecorder.PausedState ? "gray" : "red"
             anchors.verticalCenter: parent.verticalCenter
         }
 
@@ -212,7 +226,7 @@ Window {
                 width: 220
                 model: mediaDevices.audioInputs
                 textRole: "description"
-                enabled: recorder.recorderState !== MediaRecorder.RecordingState
+                enabled: recorder.recorderState === MediaRecorder.StoppedState
 
                 contentItem: Text {
                     leftPadding: 6
@@ -341,17 +355,7 @@ Window {
                     return
                 }
 
-                var d = new Date()
-                var pad = function(n) { return n < 10 ? "0" + n : String(n); }
-                var timestamp = d.getFullYear() +
-                               pad(d.getMonth() + 1) +
-                               pad(d.getDate()) + "_" +
-                               pad(d.getHours()) +
-                               pad(d.getMinutes()) +
-                               pad(d.getSeconds())
-                var picturesDir = StandardPaths.writableLocation(StandardPaths.PicturesLocation)
-                var filePath = localPath(picturesDir) + "/NopteCam_" + timestamp + ".jpg"
-                imageCapture.captureToFile(filePath)
+                window.capturePhoto()
             }
         }
 
@@ -420,6 +424,7 @@ Window {
             width: 64
             height: 64
             padding: 0
+            enabled: camera.active && imageCapture.readyForCapture
             anchors.horizontalCenter: parent.horizontalCenter
 
             background: Rectangle {
@@ -432,14 +437,14 @@ Window {
                     width: 38
                     height: 38
                     radius: width / 2
-                    color: "white"
+                    color: snapDuringRecordButton.enabled ? "white" : "gray"
                 }
             }
 
             scale: snapDuringRecordButton.pressed ? 0.9 : 1.0
             Behavior on scale { NumberAnimation { duration: 120 } }
 
-            onClicked: {}
+            onClicked: window.capturePhoto()
         }
 
         Item {
@@ -466,15 +471,44 @@ Window {
                     Row {
                         anchors.centerIn: parent
                         spacing: 6
+                        visible: recorder.recorderState !== MediaRecorder.PausedState
                         Rectangle { width: 10; height: 28; radius: 4; color: "white" }
                         Rectangle { width: 10; height: 28; radius: 4; color: "white" }
+                    }
+
+                    Canvas {
+                        anchors.centerIn: parent
+                        width: 28
+                        height: 28
+                        visible: recorder.recorderState === MediaRecorder.PausedState
+                        onPaint: {
+                            var ctx = getContext("2d")
+                            ctx.clearRect(0, 0, width, height)
+                            ctx.fillStyle = "white"
+                            ctx.strokeStyle = "white"
+                            ctx.lineWidth = 6
+                            ctx.lineJoin = "round"
+                            ctx.beginPath()
+                            ctx.moveTo(7, 5)
+                            ctx.lineTo(7, 23)
+                            ctx.lineTo(23, 14)
+                            ctx.closePath()
+                            ctx.fill()
+                            ctx.stroke()
+                        }
                     }
                 }
 
                 scale: pauseButton.pressed ? 0.9 : 1.0
                 Behavior on scale { NumberAnimation { duration: 120 } }
 
-                onClicked: {}
+                onClicked: {
+                    if (recorder.recorderState === MediaRecorder.RecordingState) {
+                        recorder.pause()
+                    } else if (recorder.recorderState === MediaRecorder.PausedState) {
+                        recorder.record()
+                    }
+                }
             }
 
             Button {
