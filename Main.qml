@@ -117,464 +117,469 @@ Window {
         videoOutput: videoOutput
     }
 
-    VideoOutput {
-        id: videoOutput
+    Item {
+        id: contentArea
         anchors.fill: parent
-        fillMode: VideoOutput.PreserveAspectFit
 
-        Rectangle {
-            anchors.centerIn: parent
-            width: 400
-            height: 80
-            color: "#80000000"
-            radius: 8
-            visible: camera.connectionState !== Camera.ConnectedState
+        VideoOutput {
+            id: videoOutput
+            anchors.fill: parent
+            fillMode: VideoOutput.PreserveAspectFit
 
-            Text {
+            Rectangle {
                 anchors.centerIn: parent
-                text: camera.errorString !== "" ? camera.errorString : qsTr("Initializing camera / No camera found")
-                color: "white"
-                font.pixelSize: 14
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.WordWrap
+                width: 400
+                height: 80
+                color: "#80000000"
+                radius: 8
+                visible: camera.connectionState !== Camera.ConnectedState
+
+                Text {
+                    anchors.centerIn: parent
+                    text: camera.errorString !== "" ? camera.errorString : qsTr("Initializing camera / No camera found")
+                    color: "white"
+                    font.pixelSize: 14
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.WordWrap
+                }
             }
         }
-    }
-
-    Row {
-        anchors.left: videoOutput.left
-        anchors.top: videoOutput.top
-        anchors.margins: 16
-        spacing: 8
-        visible: window.recordingUi
-
-        Rectangle {
-            width: 14
-            height: 14
-            radius: 7
-            color: recorder.recorderState === MediaRecorder.PausedState ? "gray" : "red"
-            anchors.verticalCenter: parent.verticalCenter
-        }
-
-        Text {
-            color: "white"
-            font.pixelSize: 18
-            font.bold: true
-            style: Text.Outline
-            styleColor: "black"
-            text: {
-                var total = Math.floor(recorder.duration / 1000)
-                var m = Math.floor(total / 60)
-                var s = total % 60
-                return (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s
-            }
-        }
-    }
-
-    Rectangle {
-        anchors.left: videoOutput.left
-        anchors.top: videoOutput.top
-        anchors.margins: 16
-        width: processingText.implicitWidth + 24
-        height: processingText.implicitHeight + 12
-        radius: 6
-        color: "#99000000"
-        visible: videoFixer.busy
-
-        Text {
-            id: processingText
-            anchors.centerIn: parent
-            color: "white"
-            font.pixelSize: 16
-            text: qsTr("Processing video...")
-        }
-    }
-
-    Rectangle {
-        id: controlBar
-        height: 60
-        anchors.bottom: parent.bottom
-        anchors.left: parent.left
-        anchors.right: parent.right
-        color: "transparent"
 
         Row {
-            anchors.centerIn: parent
-            spacing: 20
+            anchors.left: videoOutput.left
+            anchors.top: videoOutput.top
+            anchors.margins: 16
+            spacing: 8
+            visible: window.recordingUi
 
-            ComboBox {
-                id: cameraSelector
-                width: 220
-                model: mediaDevices.videoInputs
-                textRole: "description"
-                onActivated: (index) => {
-                    camera.cameraDevice = mediaDevices.videoInputs[index]
-                    camera.pickBestFormat()
-                }
+            Rectangle {
+                width: 14
+                height: 14
+                radius: 7
+                color: recorder.recorderState === MediaRecorder.PausedState ? "gray" : "red"
+                anchors.verticalCenter: parent.verticalCenter
             }
 
-            ComboBox {
-                id: micSelector
-                width: 220
-                model: mediaDevices.audioInputs
-                textRole: "description"
-                enabled: recorder.recorderState === MediaRecorder.StoppedState
+            Text {
+                color: "white"
+                font.pixelSize: 18
+                font.bold: true
+                style: Text.Outline
+                styleColor: "black"
+                text: {
+                    var total = Math.floor(recorder.duration / 1000)
+                    var m = Math.floor(total / 60)
+                    var s = total % 60
+                    return (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s
+                }
+            }
+        }
 
-                contentItem: Text {
-                    leftPadding: 6
-                    rightPadding: micSelector.indicator.width + micSelector.spacing
-                    text: micSelector.displayText
-                    elide: Text.ElideRight
-                    verticalAlignment: Text.AlignVCenter
+        Rectangle {
+            anchors.left: videoOutput.left
+            anchors.top: videoOutput.top
+            anchors.margins: 16
+            width: processingText.implicitWidth + 24
+            height: processingText.implicitHeight + 12
+            radius: 6
+            color: "#99000000"
+            visible: videoFixer.busy
+
+            Text {
+                id: processingText
+                anchors.centerIn: parent
+                color: "white"
+                font.pixelSize: 16
+                text: qsTr("Processing video...")
+            }
+        }
+
+        Rectangle {
+            id: controlBar
+            height: 60
+            anchors.bottom: parent.bottom
+            anchors.left: parent.left
+            anchors.right: parent.right
+            color: "transparent"
+
+            Row {
+                anchors.left: parent
+                spacing: 20
+
+                ComboBox {
+                    id: cameraSelector
+                    width: 220
+                    model: mediaDevices.videoInputs
+                    textRole: "description"
+                    onActivated: (index) => {
+                        camera.cameraDevice = mediaDevices.videoInputs[index]
+                        camera.pickBestFormat()
+                    }
                 }
 
-                onActivated: (index) => {
-                    audioInput.device = mediaDevices.audioInputs[index]
-                }
+                ComboBox {
+                    id: micSelector
+                    width: 220
+                    model: mediaDevices.audioInputs
+                    textRole: "description"
+                    enabled: recorder.recorderState === MediaRecorder.StoppedState
 
-                Component.onCompleted: {
-                    for (var i = 0; i < mediaDevices.audioInputs.length; i++) {
-                        if (mediaDevices.audioInputs[i].id === mediaDevices.defaultAudioInput.id) {
-                            currentIndex = i
-                            break
+                    contentItem: Text {
+                        leftPadding: 6
+                        rightPadding: micSelector.indicator.width + micSelector.spacing
+                        text: micSelector.displayText
+                        elide: Text.ElideRight
+                        verticalAlignment: Text.AlignVCenter
+                    }
+
+                    onActivated: (index) => {
+                        audioInput.device = mediaDevices.audioInputs[index]
+                    }
+
+                    Component.onCompleted: {
+                        for (var i = 0; i < mediaDevices.audioInputs.length; i++) {
+                            if (mediaDevices.audioInputs[i].id === mediaDevices.defaultAudioInput.id) {
+                                currentIndex = i
+                                break
+                            }
                         }
                     }
                 }
             }
         }
-    }
 
-    Column {
-        anchors.right: parent.right
-        anchors.rightMargin: 16
-        anchors.verticalCenter: parent.verticalCenter
-        spacing: 16
+        Column {
+            anchors.right: parent.right
+            anchors.rightMargin: 16
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 16
 
-        Item {
-            width: takePhoto_VideoButton.width
-            height: galleryButton.height
-            visible: !window.recordingUi
+            Item {
+                width: takePhoto_VideoButton.width
+                height: galleryButton.height
+                visible: !window.recordingUi
 
-            Button {
-                id: video_photoButton
-                anchors.horizontalCenter: parent.horizontalCenter
+                Button {
+                    id: video_photoButton
+                    anchors.horizontalCenter: parent.horizontalCenter
 
-                width: 64
-                height: 64
-                padding: 0
+                    width: 64
+                    height: 64
+                    padding: 0
 
-                background: Rectangle {
-                    anchors.fill: parent
-                    radius: width / 2
-                    color: "#802f2f2f"
-                    border.width: video_photoButton.pressed ? 2 : 0
-                    border.color: video_photoButton.pressed ? "white" : "transparent"
-                }
-
-                contentItem: Item {
-                    anchors.fill: parent
-
-                    Image {
-                        anchors.centerIn: parent
-                        width: 36
-                        height: 36
-                        source: window.videoMode ? "resources/icons/camera-icon.svg" : "resources/icons/video-icon.svg"
-                        sourceSize.width: 64
-                        sourceSize.height: 64
-                        fillMode: Image.PreserveAspectFit
+                    background: Rectangle {
+                        anchors.fill: parent
+                        radius: width / 2
+                        color: "#802f2f2f"
+                        border.width: video_photoButton.pressed ? 3 : 0
+                        border.color: video_photoButton.pressed ? "white" : "transparent"
                     }
-                }
 
-                scale: video_photoButton.pressed ? 0.9 : 1.0
+                    contentItem: Item {
+                        anchors.fill: parent
 
-                Behavior on scale {
-                    NumberAnimation { duration: 120 }
-                }
+                        Image {
+                            anchors.centerIn: parent
+                            width: 36
+                            height: 36
+                            source: window.videoMode ? "resources/icons/camera-icon.svg" : "resources/icons/video-icon.svg"
+                            sourceSize.width: 64
+                            sourceSize.height: 64
+                            fillMode: Image.PreserveAspectFit
+                        }
+                    }
 
-                onClicked: window.videoMode = !window.videoMode
-            }
-        }
-
-        Button {
-            id: takePhoto_VideoButton
-            enabled: camera.active && (window.videoMode ? !videoFixer.busy : imageCapture.readyForCapture)
-            visible: !window.recordingUi
-
-            width: 72
-            height: 72
-            padding: 0
-
-            background: Rectangle {
-                anchors.fill: parent
-                radius: width / 2
-                color: window.videoMode ? (takePhoto_VideoButton.enabled ? "white" : "gray") : "transparent"
-                border.width: 4
-                border.color: takePhoto_VideoButton.enabled ? "white" : "gray"
-            }
-
-            contentItem: Item {
-                Rectangle {
-                    anchors.centerIn: parent
-                    width: window.videoMode ? 32 : 66
-                    height: window.videoMode ? 32 : 66
-                    radius: width / 2
-                    color: window.videoMode ? (takePhoto_VideoButton.enabled ? "#E53935" : "#555555") : (takePhoto_VideoButton.enabled ? "white" : "gray")
-
-                    scale: takePhoto_VideoButton.pressed ? 0.8 : 1.0
+                    scale: video_photoButton.pressed ? 0.9 : 1.0
 
                     Behavior on scale {
                         NumberAnimation { duration: 120 }
                     }
 
-                    Behavior on width {
-                        NumberAnimation { duration: 120 }
-                    }
-
-                    Behavior on height {
-                        NumberAnimation { duration: 120 }
-                    }
+                    onClicked: window.videoMode = !window.videoMode
                 }
             }
-
-            onClicked: {
-                if (window.videoMode) {
-                    var vd = new Date()
-                    var vpad = function(n) { return n < 10 ? "0" + n : String(n) }
-                    var vts = vd.getFullYear() + vpad(vd.getMonth() + 1) + vpad(vd.getDate()) + "_" +
-                              vpad(vd.getHours()) + vpad(vd.getMinutes()) + vpad(vd.getSeconds())
-                    recorder.outputLocation = StandardPaths.writableLocation(StandardPaths.MoviesLocation) + "/NopteCam_" + vts + ".mp4"
-                    recorder.record()
-                    return
-                }
-
-                window.capturePhoto()
-            }
-        }
-
-        Item {
-            width: takePhoto_VideoButton.width
-            height: galleryButton.height
-            visible: !window.recordingUi
 
             Button {
-                id: galleryButton
-                anchors.horizontalCenter: parent.horizontalCenter
+                id: takePhoto_VideoButton
+                enabled: camera.active && (window.videoMode ? !videoFixer.busy : imageCapture.readyForCapture)
+                visible: !window.recordingUi
 
-                width: 64
-                height: 64
+                width: 72
+                height: 72
                 padding: 0
 
                 background: Rectangle {
                     anchors.fill: parent
                     radius: width / 2
-                    color: "#802f2f2f"
-                    border.width: galleryButton.pressed ? 2 : 0
-                    border.color: galleryButton.pressed ? "white" : "transparent"
+                    color: window.videoMode ? (takePhoto_VideoButton.enabled ? "white" : "gray") : "transparent"
+                    border.width: 4
+                    border.color: takePhoto_VideoButton.enabled ? "white" : "gray"
                 }
 
                 contentItem: Item {
-                    anchors.fill: parent
-
-                    Image {
+                    Rectangle {
                         anchors.centerIn: parent
-                        width: 36
-                        height: 36
-                        source: "resources/icons/image-icon.svg"
-                        sourceSize.width: 64
-                        sourceSize.height: 64
-                        fillMode: Image.PreserveAspectFit
-                    }
-                }
+                        width: window.videoMode ? 32 : 66
+                        height: window.videoMode ? 32 : 66
+                        radius: width / 2
+                        color: window.videoMode ? (takePhoto_VideoButton.enabled ? "#E53935" : "#555555") : (takePhoto_VideoButton.enabled ? "white" : "gray")
 
-                scale: galleryButton.pressed ? 0.9 : 1.0
+                        scale: takePhoto_VideoButton.pressed ? 0.8 : 1.0
 
-                Behavior on scale {
-                    NumberAnimation { duration: 120 }
-                }
+                        Behavior on scale {
+                            NumberAnimation { duration: 120 }
+                        }
 
-                onClicked: {
-                    var url = window.fileUrl(StandardPaths.writableLocation(StandardPaths.PicturesLocation))
-                    if (url === "")
-                        return
+                        Behavior on width {
+                            NumberAnimation { duration: 120 }
+                        }
 
-                    if (!Qt.openUrlExternally(url))
-                        console.warn("Failed to open gallery folder:", url)
-                }
-            }
-        }
-    }
-
-    Column {
-        visible: window.recordingUi
-        anchors.right: parent.right
-        anchors.rightMargin: 16
-        anchors.verticalCenter: parent.verticalCenter
-        spacing: 16
-
-        Button {
-            id: snapDuringRecordButton
-            width: 64
-            height: 64
-            padding: 0
-            enabled: camera.active && imageCapture.readyForCapture
-            anchors.horizontalCenter: parent.horizontalCenter
-
-            background: Rectangle {
-                radius: width / 2
-                color: "#802f2f2f"
-            }
-            contentItem: Item {
-                Rectangle {
-                    anchors.centerIn: parent
-                    width: 38
-                    height: 38
-                    radius: width / 2
-                    color: snapDuringRecordButton.enabled ? "white" : "gray"
-                }
-            }
-
-            scale: snapDuringRecordButton.pressed ? 0.9 : 1.0
-            Behavior on scale { NumberAnimation { duration: 120 } }
-
-            onClicked: window.capturePhoto()
-        }
-
-        Item {
-            width: 64
-            height: 136
-            anchors.horizontalCenter: parent.horizontalCenter
-
-            Rectangle {
-                anchors.fill: parent
-                radius: width / 2
-                color: "#802f2f2f"
-            }
-
-            Button {
-                id: pauseButton
-                width: 64
-                height: 64  
-                padding: 0
-                anchors.top: parent.top
-                anchors.horizontalCenter: parent.horizontalCenter
-
-                background: Item {}
-                contentItem: Item {
-                    Row {
-                        anchors.centerIn: parent
-                        spacing: 6
-                        visible: recorder.recorderState !== MediaRecorder.PausedState
-                        Rectangle { width: 10; height: 28; radius: 4; color: "white" }
-                        Rectangle { width: 10; height: 28; radius: 4; color: "white" }
-                    }
-
-                    Canvas {
-                        anchors.centerIn: parent
-                        width: 28
-                        height: 28
-                        visible: recorder.recorderState === MediaRecorder.PausedState
-                        onPaint: {
-                            var ctx = getContext("2d")
-                            ctx.clearRect(0, 0, width, height)
-                            ctx.fillStyle = "white"
-                            ctx.strokeStyle = "white"
-                            ctx.lineWidth = 6
-                            ctx.lineJoin = "round"
-                            ctx.beginPath()
-                            ctx.moveTo(7, 5)
-                            ctx.lineTo(7, 23)
-                            ctx.lineTo(23, 14)
-                            ctx.closePath()
-                            ctx.fill()
-                            ctx.stroke()
+                        Behavior on height {
+                            NumberAnimation { duration: 120 }
                         }
                     }
                 }
 
-                scale: pauseButton.pressed ? 0.9 : 1.0
-                Behavior on scale { NumberAnimation { duration: 120 } }
-
                 onClicked: {
-                    if (recorder.recorderState === MediaRecorder.RecordingState) {
-                        recorder.pause()
-                    } else if (recorder.recorderState === MediaRecorder.PausedState) {
+                    if (window.videoMode) {
+                        var vd = new Date()
+                        var vpad = function(n) { return n < 10 ? "0" + n : String(n) }
+                        var vts = vd.getFullYear() + vpad(vd.getMonth() + 1) + vpad(vd.getDate()) + "_" +
+                                  vpad(vd.getHours()) + vpad(vd.getMinutes()) + vpad(vd.getSeconds())
+                        recorder.outputLocation = StandardPaths.writableLocation(StandardPaths.MoviesLocation) + "/NopteCam_" + vts + ".mp4"
                         recorder.record()
+                        return
                     }
+
+                    window.capturePhoto()
                 }
             }
 
+            Item {
+                width: takePhoto_VideoButton.width
+                height: galleryButton.height
+                visible: !window.recordingUi
+
+                Button {
+                    id: galleryButton
+                    anchors.horizontalCenter: parent.horizontalCenter
+
+                    width: 64
+                    height: 64
+                    padding: 0
+
+                    background: Rectangle {
+                        anchors.fill: parent
+                        radius: width / 2
+                        color: "#802f2f2f"
+                        border.width: galleryButton.pressed ? 3 : 0
+                        border.color: galleryButton.pressed ? "white" : "transparent"
+                    }
+
+                    contentItem: Item {
+                        anchors.fill: parent
+
+                        Image {
+                            anchors.centerIn: parent
+                            width: 36
+                            height: 36
+                            source: "resources/icons/image-icon.svg"
+                            sourceSize.width: 64
+                            sourceSize.height: 64
+                            fillMode: Image.PreserveAspectFit
+                        }
+                    }
+
+                    scale: galleryButton.pressed ? 0.9 : 1.0
+
+                    Behavior on scale {
+                        NumberAnimation { duration: 120 }
+                    }
+
+                    onClicked: {
+                        var url = window.fileUrl(StandardPaths.writableLocation(StandardPaths.PicturesLocation))
+                        if (url === "")
+                            return
+
+                        if (!Qt.openUrlExternally(url))
+                            console.warn("Failed to open gallery folder:", url)
+                    }
+                }
+            }
+        }
+
+        Column {
+            visible: window.recordingUi
+            anchors.right: parent.right
+            anchors.rightMargin: 16
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 16
+
             Button {
-                id: stopButton
+                id: snapDuringRecordButton
                 width: 64
                 height: 64
                 padding: 0
-                anchors.bottom: parent.bottom
+                enabled: camera.active && imageCapture.readyForCapture
                 anchors.horizontalCenter: parent.horizontalCenter
 
-                background: Item {}
+                background: Rectangle {
+                    radius: width / 2
+                    color: "#802f2f2f"
+                }
                 contentItem: Item {
                     Rectangle {
                         anchors.centerIn: parent
-                        width: 28
-                        height: 28
-                        radius: 6
-                        color: "white"
+                        width: 38
+                        height: 38
+                        radius: width / 2
+                        color: snapDuringRecordButton.enabled ? "white" : "gray"
                     }
                 }
 
-                scale: stopButton.pressed ? 0.9 : 1.0
+                scale: snapDuringRecordButton.pressed ? 0.9 : 1.0
                 Behavior on scale { NumberAnimation { duration: 120 } }
 
-                onClicked: recorder.stop()
+                onClicked: window.capturePhoto()
+            }
+
+            Item {
+                width: 64
+                height: 136
+                anchors.horizontalCenter: parent.horizontalCenter
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: width / 2
+                    color: "#802f2f2f"
+                }
+
+                Button {
+                    id: pauseButton
+                    width: 64
+                    height: 64  
+                    padding: 0
+                    anchors.top: parent.top
+                    anchors.horizontalCenter: parent.horizontalCenter
+
+                    background: Item {}
+                    contentItem: Item {
+                        Row {
+                            anchors.centerIn: parent
+                            spacing: 6
+                            visible: recorder.recorderState !== MediaRecorder.PausedState
+                            Rectangle { width: 10; height: 28; radius: 4; color: "white" }
+                            Rectangle { width: 10; height: 28; radius: 4; color: "white" }
+                        }
+
+                        Canvas {
+                            anchors.centerIn: parent
+                            width: 28
+                            height: 28
+                            visible: recorder.recorderState === MediaRecorder.PausedState
+                            onPaint: {
+                                var ctx = getContext("2d")
+                                ctx.clearRect(0, 0, width, height)
+                                ctx.fillStyle = "white"
+                                ctx.strokeStyle = "white"
+                                ctx.lineWidth = 6
+                                ctx.lineJoin = "round"
+                                ctx.beginPath()
+                                ctx.moveTo(7, 5)
+                                ctx.lineTo(7, 23)
+                                ctx.lineTo(23, 14)
+                                ctx.closePath()
+                                ctx.fill()
+                                ctx.stroke()
+                            }
+                        }
+                    }
+
+                    scale: pauseButton.pressed ? 0.9 : 1.0
+                    Behavior on scale { NumberAnimation { duration: 120 } }
+
+                    onClicked: {
+                        if (recorder.recorderState === MediaRecorder.RecordingState) {
+                            recorder.pause()
+                        } else if (recorder.recorderState === MediaRecorder.PausedState) {
+                            recorder.record()
+                        }
+                    }
+                }
+
+                Button {
+                    id: stopButton
+                    width: 64
+                    height: 64
+                    padding: 0
+                    anchors.bottom: parent.bottom
+                    anchors.horizontalCenter: parent.horizontalCenter
+
+                    background: Item {}
+                    contentItem: Item {
+                        Rectangle {
+                            anchors.centerIn: parent
+                            width: 28
+                            height: 28
+                            radius: 6
+                            color: "white"
+                        }
+                    }
+
+                    scale: stopButton.pressed ? 0.9 : 1.0
+                    Behavior on scale { NumberAnimation { duration: 120 } }
+
+                    onClicked: recorder.stop()
+                }
             }
         }
-    }
 
-    Button {
-        id: cameraToggleButton
-        width: 64
-        height: 64
-        padding: 0
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        anchors.rightMargin: 16
-        anchors.bottomMargin: 16
-        enabled: !window.recordingUi
-        opacity: enabled ? 1.0 : 0.5
+        Button {
+            id: cameraToggleButton
+            width: 64
+            height: 64
+            padding: 0
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.rightMargin: 16
+            anchors.bottomMargin: 16
+            enabled: !window.recordingUi
+            opacity: enabled ? 1.0 : 0.5
 
-        background: Rectangle {
-            anchors.fill: parent
-            radius: width / 2
-            color: "#802f2f2f"
-            border.width: cameraToggleButton.pressed ? 2 : 0
-            border.color: cameraToggleButton.pressed ? "white" : "transparent"
-        }
-
-        contentItem: Item {
-            anchors.fill: parent
-
-            Image {
-                anchors.centerIn: parent
-                width: 36
-                height: 36
-                source: camera.active ? "resources/icons/eye-open.svg" : "resources/icons/eye-off.svg"
-                sourceSize.width: 64
-                sourceSize.height: 64
-                fillMode: Image.PreserveAspectFit
+            background: Rectangle {
+                anchors.fill: parent
+                radius: width / 2
+                color: "#802f2f2f"
+                border.width: cameraToggleButton.pressed ? 3 : 0
+                border.color: cameraToggleButton.pressed ? "white" : "transparent"
             }
-        }
 
-        scale: cameraToggleButton.pressed ? 0.9 : 1.0
+            contentItem: Item {
+                anchors.fill: parent
 
-        Behavior on scale {
-            NumberAnimation { duration: 120 }
-        }
+                Image {
+                    anchors.centerIn: parent
+                    width: 36
+                    height: 36
+                    source: camera.active ? "resources/icons/eye-open.svg" : "resources/icons/eye-off.svg"
+                    sourceSize.width: 64
+                    sourceSize.height: 64
+                    fillMode: Image.PreserveAspectFit
+                }
+            }
 
-        onClicked: {
-            if (camera.active) {
-                camera.stop()
-            } else {
-                camera.start()
+            scale: cameraToggleButton.pressed ? 0.9 : 1.0
+
+            Behavior on scale {
+                NumberAnimation { duration: 120 }
+            }
+
+            onClicked: {
+                if (camera.active) {
+                    camera.stop()
+                } else {
+                    camera.start()
+                }
             }
         }
     }
