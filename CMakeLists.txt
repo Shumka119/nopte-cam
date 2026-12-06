@@ -4,7 +4,7 @@ project(NopteCam VERSION 0.1 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Core Gui Quick Multimedia)
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Quick Multimedia QuickControls2)
 
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
@@ -38,6 +38,7 @@ target_link_libraries(NopteCamApp PRIVATE
     Qt6::Gui
     Qt6::Quick
     Qt6::Multimedia
+    Qt6::QuickControls2
 )
 
 target_include_directories(NopteCamApp PRIVATE src)
