@@ -206,31 +206,6 @@ Window {
             }
         }
 
-        Rectangle {
-            id: controlBar
-            height: 60
-            anchors.bottom: parent.bottom
-            anchors.left: parent.left
-            anchors.right: parent.right
-            color: "transparent"
-
-            Row {
-                anchors.left: parent
-                spacing: 20
-
-                ComboBox {
-                    id: cameraSelector
-                    width: 220
-                    model: mediaDevices.videoInputs
-                    textRole: "description"
-                    onActivated: (index) => {
-                        camera.cameraDevice = mediaDevices.videoInputs[index]
-                        camera.pickBestFormat()
-                    }
-                }
-            }
-        }
-
         Column {
             anchors.right: parent.right
             anchors.rightMargin: 16
@@ -804,7 +779,8 @@ Window {
                 background: Rectangle {
                     anchors.fill: parent
                     radius: width / 2
-                    color: "#3a3a3a"
+                    color: audioInput.muted ? "#6b2a2a" : "#3a3a3a"
+                    Behavior on color { ColorAnimation { duration: 150 } }
                     border.width: micToggleButton.pressed ? 2 : 0
                     border.color: micToggleButton.pressed ? "white" : "transparent"
                 }
@@ -827,6 +803,113 @@ Window {
                 Behavior on scale { NumberAnimation { duration: 120 } }
 
                 onClicked: audioInput.muted = !audioInput.muted
+            }
+        }
+
+        ComboBox {
+            id: cameraSelector
+            anchors.top: micRow.bottom
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.topMargin: 16
+            anchors.leftMargin: 16
+            anchors.rightMargin: 16
+            height: 48
+            model: mediaDevices.videoInputs
+            textRole: "description"
+            enabled: !window.recordingUi
+            opacity: enabled ? 1.0 : 0.5
+
+            background: Rectangle {
+                radius: height / 2
+                color: "#3a3a3a"
+                border.width: cameraSelector.pressed || cameraSelector.popup.visible ? 2 : 0
+                border.color: "white"
+            }
+
+            contentItem: Text {
+                leftPadding: 16
+                rightPadding: cameraSelector.indicator.width + 24
+                text: cameraSelector.displayText
+                color: "white"
+                font.pixelSize: 15
+                elide: Text.ElideRight
+                verticalAlignment: Text.AlignVCenter
+            }
+
+            indicator: Canvas {
+                x: cameraSelector.width - width - 16
+                y: (cameraSelector.height - height) / 2
+                width: 14
+                height: 8
+                onPaint: {
+                    var ctx = getContext("2d")
+                    ctx.clearRect(0, 0, width, height)
+                    ctx.strokeStyle = "white"
+                    ctx.lineWidth = 2.5
+                    ctx.lineCap = "round"
+                    ctx.lineJoin = "round"
+                    ctx.beginPath()
+                    ctx.moveTo(1, 1)
+                    ctx.lineTo(7, 7)
+                    ctx.lineTo(13, 1)
+                    ctx.stroke()
+                }
+            }
+
+            delegate: ItemDelegate {
+                width: cameraSelector.width - 16
+                height: 44
+                highlighted: cameraSelector.highlightedIndex === index
+
+                contentItem: Text {
+                    text: cameraSelector.textAt(index)
+                    color: "white"
+                    font.pixelSize: 14
+                    elide: Text.ElideRight
+                    verticalAlignment: Text.AlignVCenter
+                }
+
+                background: Rectangle {
+                    radius: 12
+                    color: parent.highlighted ? "#4a4a4a" : "transparent"
+                }
+            }
+
+            popup: Popup {
+                y: cameraSelector.height + 6
+                width: cameraSelector.width
+                implicitHeight: Math.min(contentItem.implicitHeight + 16, 240)
+                padding: 8
+
+                contentItem: ListView {
+                    clip: true
+                    implicitHeight: contentHeight
+                    model: cameraSelector.popup.visible ? cameraSelector.delegateModel : null
+                    currentIndex: cameraSelector.highlightedIndex
+                    ScrollIndicator.vertical: ScrollIndicator {}
+                }
+
+                background: Rectangle {
+                    radius: 16
+                    color: "#2f2f2f"
+                    border.width: 1
+                    border.color: "#33ffffff"
+                }
+            }
+
+            onActivated: (index) => {
+                camera.cameraDevice = mediaDevices.videoInputs[index]
+                camera.pickBestFormat()
+            }
+
+            Component.onCompleted: {
+                for (var i = 0; i < mediaDevices.videoInputs.length; i++) {
+                    if (mediaDevices.videoInputs[i].id === camera.cameraDevice.id) {
+                        currentIndex = i
+                        break
+                    }
+                }
             }
         }
     }
