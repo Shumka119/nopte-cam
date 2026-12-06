@@ -16,7 +16,7 @@ Window {
     property bool recordingUi: recorder.recorderState !== MediaRecorder.StoppedState
 
     property bool menuOpen: false
-    property real menuWidth: Math.min(280, width * 0.6)
+    property real menuWidth: Math.min(320, width * 0.6)
     property real menuProgress: menuOpen ? 1 : 0
     Behavior on menuProgress {
         NumberAnimation { duration: 250; easing.type: Easing.InOutCubic }
@@ -657,257 +657,277 @@ Window {
             }
         }
 
-        Row {
-            id: micRow
+        Rectangle {
+            id: sourcesSection
             anchors.top: menuHeader.bottom
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.topMargin: 24
             anchors.leftMargin: 16
             anchors.rightMargin: 16
-            spacing: 12
+            height: sourcesColumn.implicitHeight + 24
+            radius: 20
+            color: "#2b2b2b"
+            border.width: 1
+            border.color: "#33ffffff"
 
-            ComboBox {
-                id: micSelector
-                width: micRow.width - micToggleButton.width - micRow.spacing
-                height: 48
-                model: mediaDevices.audioInputs
-                textRole: "description"
-                enabled: !window.recordingUi
-                opacity: enabled ? 1.0 : 0.5
+            Column {
+                id: sourcesColumn
+                anchors.fill: parent
+                anchors.margins: 12
+                spacing: 12
 
-                background: Rectangle {
-                    radius: height / 2
-                    color: "#3a3a3a"
-                    border.width: micSelector.pressed || micSelector.popup.visible ? 2 : 0
-                    border.color: "white"
+                Text {
+                    text: qsTr("Sources")
+                    color: "#aaaaaa"
+                    font.pixelSize: 14
+                    font.bold: true
+                    leftPadding: 4
                 }
 
-                contentItem: Text {
-                    leftPadding: 16
-                    rightPadding: micSelector.indicator.width + 24
-                    text: micSelector.displayText
-                    color: "white"
-                    font.pixelSize: 15
-                    elide: Text.ElideRight
-                    verticalAlignment: Text.AlignVCenter
-                }
+                Row {
+                    id: micRow
+                    width: parent.width
+                    spacing: 12
 
-                indicator: Canvas {
-                    x: micSelector.width - width - 16
-                    y: (micSelector.height - height) / 2
-                    width: 14
-                    height: 8
-                    onPaint: {
-                        var ctx = getContext("2d")
-                        ctx.clearRect(0, 0, width, height)
-                        ctx.strokeStyle = "white"
-                        ctx.lineWidth = 2.5
-                        ctx.lineCap = "round"
-                        ctx.lineJoin = "round"
-                        ctx.beginPath()
-                        ctx.moveTo(1, 1)
-                        ctx.lineTo(7, 7)
-                        ctx.lineTo(13, 1)
-                        ctx.stroke()
+                    ComboBox {
+                        id: micSelector
+                        width: micRow.width - micToggleButton.width - micRow.spacing
+                        height: 48
+                        model: mediaDevices.audioInputs
+                        textRole: "description"
+                        enabled: !window.recordingUi
+                        opacity: enabled ? 1.0 : 0.5
+
+                        background: Rectangle {
+                            radius: height / 2
+                            color: "#3a3a3a"
+                            border.width: micSelector.pressed || micSelector.popup.visible ? 2 : 0
+                            border.color: "white"
+                        }
+
+                        contentItem: Text {
+                            leftPadding: 16
+                            rightPadding: micSelector.indicator.width + 24
+                            text: micSelector.displayText
+                            color: "white"
+                            font.pixelSize: 15
+                            elide: Text.ElideRight
+                            verticalAlignment: Text.AlignVCenter
+                        }
+
+                        indicator: Canvas {
+                            x: micSelector.width - width - 16
+                            y: (micSelector.height - height) / 2
+                            width: 14
+                            height: 8
+                            onPaint: {
+                                var ctx = getContext("2d")
+                                ctx.clearRect(0, 0, width, height)
+                                ctx.strokeStyle = "white"
+                                ctx.lineWidth = 2.5
+                                ctx.lineCap = "round"
+                                ctx.lineJoin = "round"
+                                ctx.beginPath()
+                                ctx.moveTo(1, 1)
+                                ctx.lineTo(7, 7)
+                                ctx.lineTo(13, 1)
+                                ctx.stroke()
+                            }
+                        }
+
+                        delegate: ItemDelegate {
+                            width: micSelector.width - 16
+                            height: 44
+                            highlighted: micSelector.highlightedIndex === index
+
+                            contentItem: Text {
+                                text: micSelector.textAt(index)
+                                color: "white"
+                                font.pixelSize: 14
+                                elide: Text.ElideRight
+                                verticalAlignment: Text.AlignVCenter
+                            }
+
+                            background: Rectangle {
+                                radius: 12
+                                color: parent.highlighted ? "#4a4a4a" : "transparent"
+                            }
+                        }
+
+                        popup: Popup {
+                            y: micSelector.height + 6
+                            width: micSelector.width
+                            implicitHeight: Math.min(contentItem.implicitHeight + 16, 240)
+                            padding: 8
+
+                            contentItem: ListView {
+                                clip: true
+                                implicitHeight: contentHeight
+                                model: micSelector.popup.visible ? micSelector.delegateModel : null
+                                currentIndex: micSelector.highlightedIndex
+                                ScrollIndicator.vertical: ScrollIndicator {}
+                            }
+
+                            background: Rectangle {
+                                radius: 16
+                                color: "#2f2f2f"
+                                border.width: 1
+                                border.color: "#33ffffff"
+                            }
+                        }
+
+                        onActivated: (index) => {
+                            audioInput.device = mediaDevices.audioInputs[index]
+                        }
+
+                        Component.onCompleted: {
+                            for (var i = 0; i < mediaDevices.audioInputs.length; i++) {
+                                if (mediaDevices.audioInputs[i].id === mediaDevices.defaultAudioInput.id) {
+                                    currentIndex = i
+                                    break
+                                }
+                            }
+                        }
+                    }
+
+                    Button {
+                        id: micToggleButton
+                        width: 48
+                        height: 48
+                        padding: 0
+                        enabled: !window.recordingUi
+                        opacity: enabled ? 1.0 : 0.5
+
+                        background: Rectangle {
+                            anchors.fill: parent
+                            radius: width / 2
+                            color: audioInput.muted ? "#6b2a2a" : "#3a3a3a"
+                            Behavior on color { ColorAnimation { duration: 150 } }
+                            border.width: micToggleButton.pressed ? 2 : 0
+                            border.color: micToggleButton.pressed ? "white" : "transparent"
+                        }
+
+                        contentItem: Item {
+                            anchors.fill: parent
+
+                            Image {
+                                anchors.centerIn: parent
+                                width: 24
+                                height: 24
+                                source: audioInput.muted ? "resources/icons/mic-off.svg" : "resources/icons/mic-on.svg"
+                                sourceSize.width: 48
+                                sourceSize.height: 48
+                                fillMode: Image.PreserveAspectFit
+                            }
+                        }
+
+                        scale: micToggleButton.pressed ? 0.9 : 1.0
+                        Behavior on scale { NumberAnimation { duration: 120 } }
+
+                        onClicked: audioInput.muted = !audioInput.muted
                     }
                 }
 
-                delegate: ItemDelegate {
-                    width: micSelector.width - 16
-                    height: 44
-                    highlighted: micSelector.highlightedIndex === index
+                ComboBox {
+                    id: cameraSelector
+                    width: parent.width
+                    height: 48
+                    model: mediaDevices.videoInputs
+                    textRole: "description"
+                    enabled: !window.recordingUi
+                    opacity: enabled ? 1.0 : 0.5
+
+                    background: Rectangle {
+                        radius: height / 2
+                        color: "#3a3a3a"
+                        border.width: cameraSelector.pressed || cameraSelector.popup.visible ? 2 : 0
+                        border.color: "white"
+                    }
 
                     contentItem: Text {
-                        text: micSelector.textAt(index)
+                        leftPadding: 16
+                        rightPadding: cameraSelector.indicator.width + 24
+                        text: cameraSelector.displayText
                         color: "white"
-                        font.pixelSize: 14
+                        font.pixelSize: 15
                         elide: Text.ElideRight
                         verticalAlignment: Text.AlignVCenter
                     }
 
-                    background: Rectangle {
-                        radius: 12
-                        color: parent.highlighted ? "#4a4a4a" : "transparent"
-                    }
-                }
-
-                popup: Popup {
-                    y: micSelector.height + 6
-                    width: micSelector.width
-                    implicitHeight: Math.min(contentItem.implicitHeight + 16, 240)
-                    padding: 8
-
-                    contentItem: ListView {
-                        clip: true
-                        implicitHeight: contentHeight
-                        model: micSelector.popup.visible ? micSelector.delegateModel : null
-                        currentIndex: micSelector.highlightedIndex
-                        ScrollIndicator.vertical: ScrollIndicator {}
-                    }
-
-                    background: Rectangle {
-                        radius: 16
-                        color: "#2f2f2f"
-                        border.width: 1
-                        border.color: "#33ffffff"
-                    }
-                }
-
-                onActivated: (index) => {
-                    audioInput.device = mediaDevices.audioInputs[index]
-                }
-
-                Component.onCompleted: {
-                    for (var i = 0; i < mediaDevices.audioInputs.length; i++) {
-                        if (mediaDevices.audioInputs[i].id === mediaDevices.defaultAudioInput.id) {
-                            currentIndex = i
-                            break
+                    indicator: Canvas {
+                        x: cameraSelector.width - width - 16
+                        y: (cameraSelector.height - height) / 2
+                        width: 14
+                        height: 8
+                        onPaint: {
+                            var ctx = getContext("2d")
+                            ctx.clearRect(0, 0, width, height)
+                            ctx.strokeStyle = "white"
+                            ctx.lineWidth = 2.5
+                            ctx.lineCap = "round"
+                            ctx.lineJoin = "round"
+                            ctx.beginPath()
+                            ctx.moveTo(1, 1)
+                            ctx.lineTo(7, 7)
+                            ctx.lineTo(13, 1)
+                            ctx.stroke()
                         }
                     }
-                }
-            }
 
-            Button {
-                id: micToggleButton
-                width: 48
-                height: 48
-                padding: 0
-                enabled: !window.recordingUi
-                opacity: enabled ? 1.0 : 0.5
+                    delegate: ItemDelegate {
+                        width: cameraSelector.width - 16
+                        height: 44
+                        highlighted: cameraSelector.highlightedIndex === index
 
-                background: Rectangle {
-                    anchors.fill: parent
-                    radius: width / 2
-                    color: audioInput.muted ? "#6b2a2a" : "#3a3a3a"
-                    Behavior on color { ColorAnimation { duration: 150 } }
-                    border.width: micToggleButton.pressed ? 2 : 0
-                    border.color: micToggleButton.pressed ? "white" : "transparent"
-                }
+                        contentItem: Text {
+                            text: cameraSelector.textAt(index)
+                            color: "white"
+                            font.pixelSize: 14
+                            elide: Text.ElideRight
+                            verticalAlignment: Text.AlignVCenter
+                        }
 
-                contentItem: Item {
-                    anchors.fill: parent
-
-                    Image {
-                        anchors.centerIn: parent
-                        width: 24
-                        height: 24
-                        source: audioInput.muted ? "resources/icons/mic-off.svg" : "resources/icons/mic-on.svg"
-                        sourceSize.width: 48
-                        sourceSize.height: 48
-                        fillMode: Image.PreserveAspectFit
+                        background: Rectangle {
+                            radius: 12
+                            color: parent.highlighted ? "#4a4a4a" : "transparent"
+                        }
                     }
-                }
 
-                scale: micToggleButton.pressed ? 0.9 : 1.0
-                Behavior on scale { NumberAnimation { duration: 120 } }
+                    popup: Popup {
+                        y: cameraSelector.height + 6
+                        width: cameraSelector.width
+                        implicitHeight: Math.min(contentItem.implicitHeight + 16, 240)
+                        padding: 8
 
-                onClicked: audioInput.muted = !audioInput.muted
-            }
-        }
+                        contentItem: ListView {
+                            clip: true
+                            implicitHeight: contentHeight
+                            model: cameraSelector.popup.visible ? cameraSelector.delegateModel : null
+                            currentIndex: cameraSelector.highlightedIndex
+                            ScrollIndicator.vertical: ScrollIndicator {}
+                        }
 
-        ComboBox {
-            id: cameraSelector
-            anchors.top: micRow.bottom
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.topMargin: 16
-            anchors.leftMargin: 16
-            anchors.rightMargin: 16
-            height: 48
-            model: mediaDevices.videoInputs
-            textRole: "description"
-            enabled: !window.recordingUi
-            opacity: enabled ? 1.0 : 0.5
+                        background: Rectangle {
+                            radius: 16
+                            color: "#2f2f2f"
+                            border.width: 1
+                            border.color: "#33ffffff"
+                        }
+                    }
 
-            background: Rectangle {
-                radius: height / 2
-                color: "#3a3a3a"
-                border.width: cameraSelector.pressed || cameraSelector.popup.visible ? 2 : 0
-                border.color: "white"
-            }
+                    onActivated: (index) => {
+                        camera.cameraDevice = mediaDevices.videoInputs[index]
+                        camera.pickBestFormat()
+                    }
 
-            contentItem: Text {
-                leftPadding: 16
-                rightPadding: cameraSelector.indicator.width + 24
-                text: cameraSelector.displayText
-                color: "white"
-                font.pixelSize: 15
-                elide: Text.ElideRight
-                verticalAlignment: Text.AlignVCenter
-            }
-
-            indicator: Canvas {
-                x: cameraSelector.width - width - 16
-                y: (cameraSelector.height - height) / 2
-                width: 14
-                height: 8
-                onPaint: {
-                    var ctx = getContext("2d")
-                    ctx.clearRect(0, 0, width, height)
-                    ctx.strokeStyle = "white"
-                    ctx.lineWidth = 2.5
-                    ctx.lineCap = "round"
-                    ctx.lineJoin = "round"
-                    ctx.beginPath()
-                    ctx.moveTo(1, 1)
-                    ctx.lineTo(7, 7)
-                    ctx.lineTo(13, 1)
-                    ctx.stroke()
-                }
-            }
-
-            delegate: ItemDelegate {
-                width: cameraSelector.width - 16
-                height: 44
-                highlighted: cameraSelector.highlightedIndex === index
-
-                contentItem: Text {
-                    text: cameraSelector.textAt(index)
-                    color: "white"
-                    font.pixelSize: 14
-                    elide: Text.ElideRight
-                    verticalAlignment: Text.AlignVCenter
-                }
-
-                background: Rectangle {
-                    radius: 12
-                    color: parent.highlighted ? "#4a4a4a" : "transparent"
-                }
-            }
-
-            popup: Popup {
-                y: cameraSelector.height + 6
-                width: cameraSelector.width
-                implicitHeight: Math.min(contentItem.implicitHeight + 16, 240)
-                padding: 8
-
-                contentItem: ListView {
-                    clip: true
-                    implicitHeight: contentHeight
-                    model: cameraSelector.popup.visible ? cameraSelector.delegateModel : null
-                    currentIndex: cameraSelector.highlightedIndex
-                    ScrollIndicator.vertical: ScrollIndicator {}
-                }
-
-                background: Rectangle {
-                    radius: 16
-                    color: "#2f2f2f"
-                    border.width: 1
-                    border.color: "#33ffffff"
-                }
-            }
-
-            onActivated: (index) => {
-                camera.cameraDevice = mediaDevices.videoInputs[index]
-                camera.pickBestFormat()
-            }
-
-            Component.onCompleted: {
-                for (var i = 0; i < mediaDevices.videoInputs.length; i++) {
-                    if (mediaDevices.videoInputs[i].id === camera.cameraDevice.id) {
-                        currentIndex = i
-                        break
+                    Component.onCompleted: {
+                        for (var i = 0; i < mediaDevices.videoInputs.length; i++) {
+                            if (mediaDevices.videoInputs[i].id === camera.cameraDevice.id) {
+                                currentIndex = i
+                                break
+                            }
+                        }
                     }
                 }
             }
