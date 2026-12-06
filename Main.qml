@@ -355,7 +355,8 @@ Window {
                     }
 
                     onClicked: {
-                        var url = window.fileUrl(StandardPaths.writableLocation(StandardPaths.PicturesLocation))
+                        var dir = window.videoMode ? StandardPaths.MoviesLocation : StandardPaths.PicturesLocation
+                        var url = window.fileUrl(StandardPaths.writableLocation(dir))
                         if (url === "")
                             return
 
@@ -624,7 +625,7 @@ Window {
                 background: Rectangle {
                     anchors.fill: parent
                     radius: width / 2
-                    color: "#802f2f2f"
+                    color: "#2f2f2f"
                     border.width: closeMenuButton.pressed ? 3 : 0
                     border.color: closeMenuButton.pressed ? "white" : "transparent"
                 }
