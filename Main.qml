@@ -14,6 +14,8 @@ Window {
 
     property bool videoMode: false
     property bool recordingUi: recorder.recorderState !== MediaRecorder.StoppedState
+    property int timerDelay: 0
+    property int countdownValue: 0
 
     property bool menuOpen: false
     property real menuWidth: Math.min(320, width * 0.6)
@@ -62,6 +64,49 @@ Window {
         var picturesDir = StandardPaths.writableLocation(StandardPaths.PicturesLocation)
         var filePath = localPath(picturesDir) + "/NopteCam_" + timestamp + ".jpg"
         imageCapture.captureToFile(filePath)
+    }
+
+    function startRecording() {
+        var vd = new Date()
+        var vpad = function(n) { return n < 10 ? "0" + n : String(n) }
+        var vts = vd.getFullYear() + vpad(vd.getMonth() + 1) + vpad(vd.getDate()) + "_" +
+                  vpad(vd.getHours()) + vpad(vd.getMinutes()) + vpad(vd.getSeconds())
+        recorder.outputLocation = StandardPaths.writableLocation(StandardPaths.MoviesLocation) + "/NopteCam_" + vts + ".mp4"
+        recorder.record()
+    }
+
+    function performCapture() {
+        if (!camera.active)
+            return
+        if (window.videoMode) {
+            if (!videoFixer.busy)
+                window.startRecording()
+        } else if (imageCapture.readyForCapture) {
+            window.capturePhoto()
+        }
+    }
+
+    function requestCapture() {
+        if (window.timerDelay > 0)
+            window.countdownValue = window.timerDelay
+        else
+            window.performCapture()
+    }
+
+    function cancelCountdown() {
+        window.countdownValue = 0
+    }
+
+    Timer {
+        id: countdownTimer
+        interval: 1000
+        repeat: true
+        running: window.countdownValue > 0
+        onTriggered: {
+            window.countdownValue -= 1
+            if (window.countdownValue === 0)
+                window.performCapture()
+        }
     }
 
     MediaDevices {
@@ -298,19 +343,7 @@ Window {
                     }
                 }
 
-                onClicked: {
-                    if (window.videoMode) {
-                        var vd = new Date()
-                        var vpad = function(n) { return n < 10 ? "0" + n : String(n) }
-                        var vts = vd.getFullYear() + vpad(vd.getMonth() + 1) + vpad(vd.getDate()) + "_" +
-                                  vpad(vd.getHours()) + vpad(vd.getMinutes()) + vpad(vd.getSeconds())
-                        recorder.outputLocation = StandardPaths.writableLocation(StandardPaths.MoviesLocation) + "/NopteCam_" + vts + ".mp4"
-                        recorder.record()
-                        return
-                    }
-
-                    window.capturePhoto()
-                }
+                onClicked: window.requestCapture()
             }
 
             Item {
@@ -578,6 +611,112 @@ Window {
 
             onClicked: window.menuOpen = true
         }
+
+        Button {
+            id: timerButton
+            height: 64
+            width: window.timerDelay > 0 ? timerContent.implicitWidth + 28 : 64
+            padding: 0
+            anchors.top: parent.top
+            anchors.topMargin: 16
+            anchors.horizontalCenter: parent.horizontalCenter
+            enabled: !window.recordingUi
+            opacity: enabled ? 1.0 : 0.5
+
+            Behavior on width { NumberAnimation { duration: 150 } }
+
+            background: Rectangle {
+                anchors.fill: parent
+                radius: height / 2
+                color: window.timerDelay > 0 ? "#2f6b3f" : "#802f2f2f"
+                border.width: timerButton.pressed ? 3 : 0
+                border.color: timerButton.pressed ? "white" : "transparent"
+                Behavior on color { ColorAnimation { duration: 150 } }
+            }
+
+            contentItem: Item {
+                anchors.fill: parent
+
+                Row {
+                    id: timerContent
+                    anchors.centerIn: parent
+                    spacing: 6
+
+                    Image {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 36
+                        height: 36
+                        source: "resources/icons/timer-icon.svg"
+                        sourceSize.width: 64
+                        sourceSize.height: 64
+                        fillMode: Image.PreserveAspectFit
+                    }
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: window.timerDelay > 0
+                        text: window.timerDelay + "s"
+                        color: "white"
+                        font.pixelSize: 18
+                        font.bold: true
+                    }
+                }
+            }
+
+            scale: timerButton.pressed ? 0.9 : 1.0
+            Behavior on scale { NumberAnimation { duration: 120 } }
+
+            onClicked: timerPopup.open()
+
+            Popup {
+                id: timerPopup
+                x: (timerButton.width - width) / 2
+                y: timerButton.height + 8
+                width: 140
+                padding: 8
+
+                background: Rectangle {
+                    radius: 16
+                    color: "#2f2f2f"
+                    border.width: 1
+                    border.color: "#33ffffff"
+                }
+
+                contentItem: Column {
+                    spacing: 2
+
+                    Repeater {
+                        model: [0, 3, 5, 10]
+
+                        delegate: ItemDelegate {
+                            id: optionDelegate
+                            width: parent.width
+                            height: 44
+
+                            contentItem: Text {
+                                text: modelData === 0 ? qsTr("Off") : modelData + "s"
+                                color: "white"
+                                font.pixelSize: 16
+                                font.bold: window.timerDelay === modelData
+                                verticalAlignment: Text.AlignVCenter
+                                leftPadding: 8
+                            }
+
+                            background: Rectangle {
+                                radius: 12
+                                color: window.timerDelay === modelData ? "#4a4a4a"
+                                       : (optionDelegate.hovered ? "#3a3a3a" : "transparent")
+                            }
+
+                            onClicked: {
+                                window.timerDelay = modelData
+                                timerPopup.close()
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     Rectangle {
@@ -669,7 +808,7 @@ Window {
             height: sourcesColumn.implicitHeight + 24
             radius: 20
             color: "#2b2b2b"
-            border.width: 1
+            border.width: 2
             border.color: "#33ffffff"
 
             Column {
@@ -931,6 +1070,57 @@ Window {
                         }
                     }
                 }
+            }
+        }
+    }
+
+    Rectangle {
+        id: countdownOverlay
+        anchors.fill: parent
+        z: 100
+        color: "#99000000"
+        visible: window.countdownValue > 0
+
+        MouseArea {
+            anchors.fill: parent
+            onClicked: window.cancelCountdown()
+        }
+
+        Text {
+            id: countdownText
+            anchors.centerIn: parent
+            text: window.countdownValue
+            color: "white"
+            font.pixelSize: Math.round(Math.min(parent.width, parent.height) * 0.35)
+            font.bold: true
+            antialiasing: true
+            renderType: Text.QtRendering
+        }
+
+        Text {
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 48
+            text: qsTr("Tap anywhere to cancel")
+            color: "#cccccc"
+            font.pixelSize: 24
+        }
+
+        NumberAnimation {
+            id: countdownPop
+            target: countdownText
+            property: "scale"
+            from: 1.3
+            to: 1.0
+            duration: 300
+            easing.type: Easing.OutCubic
+        }
+
+        Connections {
+            target: window
+            function onCountdownValueChanged() {
+                if (window.countdownValue > 0)
+                    countdownPop.restart()
             }
         }
     }
