@@ -498,92 +498,14 @@ Window {
             onClicked: window.menuOpen = true
         }
 
-        AppButton {
+        TimerButton {
             id: timerButton
-            width: window.timerDelay > 0 ? timerContent.implicitWidth + 28 : 64
             anchors.top: parent.top
             anchors.topMargin: 16
             anchors.horizontalCenter: parent.horizontalCenter
             enabled: !window.recordingUi
-            fillColor: window.timerDelay > 0 ? "#2f6b3f" : "#802f2f2f"
-
-            Behavior on width { NumberAnimation { duration: 150 } }
-
-            Row {
-                id: timerContent
-                anchors.centerIn: parent
-                spacing: 6
-
-                Image {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 36
-                    height: 36
-                    source: "resources/icons/timer-icon.svg"
-                    sourceSize.width: 64
-                    sourceSize.height: 64
-                    fillMode: Image.PreserveAspectFit
-                }
-
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: window.timerDelay > 0
-                    text: window.timerDelay + "s"
-                    color: "white"
-                    font.pixelSize: 18
-                    font.bold: true
-                }
-            }
-
-            onClicked: timerPopup.open()
-
-            Popup {
-                id: timerPopup
-                x: (timerButton.width - width) / 2
-                y: timerButton.height + 8
-                width: 140
-                padding: 8
-
-                background: Rectangle {
-                    radius: 16
-                    color: "#2f2f2f"
-                    border.width: 1
-                    border.color: "#33ffffff"
-                }
-
-                contentItem: Column {
-                    spacing: 2
-
-                    Repeater {
-                        model: [0, 3, 5, 10]
-
-                        delegate: ItemDelegate {
-                            id: optionDelegate
-                            width: parent.width
-                            height: 44
-
-                            contentItem: Text {
-                                text: modelData === 0 ? qsTr("Off") : modelData + "s"
-                                color: "white"
-                                font.pixelSize: 16
-                                font.bold: window.timerDelay === modelData
-                                verticalAlignment: Text.AlignVCenter
-                                leftPadding: 8
-                            }
-
-                            background: Rectangle {
-                                radius: 12
-                                color: window.timerDelay === modelData ? "#4a4a4a"
-                                       : (optionDelegate.hovered ? "#3a3a3a" : "transparent")
-                            }
-
-                            onClicked: {
-                                window.timerDelay = modelData
-                                timerPopup.close()
-                            }
-                        }
-                    }
-                }
-            }
+            delay: window.timerDelay
+            onDelaySelected: (value) => window.timerDelay = value
         }
     }
 
@@ -726,54 +648,10 @@ Window {
         }
     }
 
-    Rectangle {
+    CountdownOverlay {
         id: countdownOverlay
         anchors.fill: parent
-        z: 100
-        color: "#99000000"
-        visible: window.countdownValue > 0
-
-        MouseArea {
-            anchors.fill: parent
-            onClicked: window.cancelCountdown()
-        }
-
-        Text {
-            id: countdownText
-            anchors.centerIn: parent
-            text: window.countdownValue
-            color: "white"
-            font.pixelSize: Math.round(Math.min(parent.width, parent.height) * 0.35)
-            font.bold: true
-            antialiasing: true
-            renderType: Text.QtRendering
-        }
-
-        Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.bottom: parent.bottom
-            anchors.bottomMargin: 48
-            text: qsTr("Tap anywhere to cancel")
-            color: "#cccccc"
-            font.pixelSize: 24
-        }
-
-        NumberAnimation {
-            id: countdownPop
-            target: countdownText
-            property: "scale"
-            from: 1.3
-            to: 1.0
-            duration: 300
-            easing.type: Easing.OutCubic
-        }
-
-        Connections {
-            target: window
-            function onCountdownValueChanged() {
-                if (window.countdownValue > 0)
-                    countdownPop.restart()
-            }
-        }
+        value: window.countdownValue
+        onCancelRequested: window.cancelCountdown()
     }
 }

@@ -21,6 +21,8 @@ qt_add_qml_module(NopteCamApp
         Main.qml
         AppButton.qml
         SelectorBox.qml
+        TimerButton.qml
+        CountdownOverlay.qml
     RESOURCES
         resources/icons/image-icon.svg
         resources/icons/video-icon.svg
