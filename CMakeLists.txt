@@ -19,6 +19,8 @@ qt_add_qml_module(NopteCamApp
     VERSION 1.0
     QML_FILES
         Main.qml
+        AppButton.qml
+        SelectorBox.qml
     RESOURCES
         resources/icons/image-icon.svg
         resources/icons/video-icon.svg

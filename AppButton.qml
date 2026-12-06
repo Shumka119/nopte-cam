@@ -1,0 +1,49 @@
+import QtQuick
+import QtQuick.Controls
+
+Button {
+    id: control
+
+    property url iconSource
+    property real iconSize: 36
+    property color fillColor: "#802f2f2f"
+    property int pressedBorderWidth: 3
+    default property alias content: contentHolder.data
+
+    width: 64
+    height: 64
+    padding: 0
+    opacity: enabled ? 1.0 : 0.5
+
+    background: Rectangle {
+        anchors.fill: parent
+        radius: height / 2
+        color: control.fillColor
+        border.width: control.pressed ? control.pressedBorderWidth : 0
+        border.color: control.pressed ? "white" : "transparent"
+        Behavior on color { ColorAnimation { duration: 150 } }
+    }
+
+    contentItem: Item {
+        anchors.fill: parent
+
+        Image {
+            anchors.centerIn: parent
+            width: control.iconSize
+            height: control.iconSize
+            visible: control.iconSource.toString() !== ""
+            source: control.iconSource
+            sourceSize.width: control.iconSize * 2
+            sourceSize.height: control.iconSize * 2
+            fillMode: Image.PreserveAspectFit
+        }
+
+        Item {
+            id: contentHolder
+            anchors.fill: parent
+        }
+    }
+
+    scale: control.pressed ? 0.9 : 1.0
+    Behavior on scale { NumberAnimation { duration: 120 } }
+}

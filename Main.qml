@@ -262,42 +262,10 @@ Window {
                 height: galleryButton.height
                 visible: !window.recordingUi
 
-                Button {
+                AppButton {
                     id: video_photoButton
                     anchors.horizontalCenter: parent.horizontalCenter
-
-                    width: 64
-                    height: 64
-                    padding: 0
-
-                    background: Rectangle {
-                        anchors.fill: parent
-                        radius: width / 2
-                        color: "#802f2f2f"
-                        border.width: video_photoButton.pressed ? 3 : 0
-                        border.color: video_photoButton.pressed ? "white" : "transparent"
-                    }
-
-                    contentItem: Item {
-                        anchors.fill: parent
-
-                        Image {
-                            anchors.centerIn: parent
-                            width: 36
-                            height: 36
-                            source: window.videoMode ? "resources/icons/camera-icon.svg" : "resources/icons/video-icon.svg"
-                            sourceSize.width: 64
-                            sourceSize.height: 64
-                            fillMode: Image.PreserveAspectFit
-                        }
-                    }
-
-                    scale: video_photoButton.pressed ? 0.9 : 1.0
-
-                    Behavior on scale {
-                        NumberAnimation { duration: 120 }
-                    }
-
+                    iconSource: window.videoMode ? "resources/icons/camera-icon.svg" : "resources/icons/video-icon.svg"
                     onClicked: window.videoMode = !window.videoMode
                 }
             }
@@ -351,42 +319,10 @@ Window {
                 height: galleryButton.height
                 visible: !window.recordingUi
 
-                Button {
+                AppButton {
                     id: galleryButton
                     anchors.horizontalCenter: parent.horizontalCenter
-
-                    width: 64
-                    height: 64
-                    padding: 0
-
-                    background: Rectangle {
-                        anchors.fill: parent
-                        radius: width / 2
-                        color: "#802f2f2f"
-                        border.width: galleryButton.pressed ? 3 : 0
-                        border.color: galleryButton.pressed ? "white" : "transparent"
-                    }
-
-                    contentItem: Item {
-                        anchors.fill: parent
-
-                        Image {
-                            anchors.centerIn: parent
-                            width: 36
-                            height: 36
-                            source: "resources/icons/image-icon.svg"
-                            sourceSize.width: 64
-                            sourceSize.height: 64
-                            fillMode: Image.PreserveAspectFit
-                        }
-                    }
-
-                    scale: galleryButton.pressed ? 0.9 : 1.0
-
-                    Behavior on scale {
-                        NumberAnimation { duration: 120 }
-                    }
-
+                    iconSource: "resources/icons/image-icon.svg"
                     onClicked: {
                         var dir = window.videoMode ? StandardPaths.MoviesLocation : StandardPaths.PicturesLocation
                         var url = window.fileUrl(StandardPaths.writableLocation(dir))
@@ -526,46 +462,14 @@ Window {
             }
         }
 
-        Button {
+        AppButton {
             id: cameraToggleButton
-            width: 64
-            height: 64
-            padding: 0
             anchors.right: parent.right
             anchors.bottom: parent.bottom
             anchors.rightMargin: 16
             anchors.bottomMargin: 16
             enabled: !window.recordingUi
-            opacity: enabled ? 1.0 : 0.5
-
-            background: Rectangle {
-                anchors.fill: parent
-                radius: width / 2
-                color: "#802f2f2f"
-                border.width: cameraToggleButton.pressed ? 3 : 0
-                border.color: cameraToggleButton.pressed ? "white" : "transparent"
-            }
-
-            contentItem: Item {
-                anchors.fill: parent
-
-                Image {
-                    anchors.centerIn: parent
-                    width: 36
-                    height: 36
-                    source: camera.active ? "resources/icons/eye-open.svg" : "resources/icons/eye-off.svg"
-                    sourceSize.width: 64
-                    sourceSize.height: 64
-                    fillMode: Image.PreserveAspectFit
-                }
-            }
-
-            scale: cameraToggleButton.pressed ? 0.9 : 1.0
-
-            Behavior on scale {
-                NumberAnimation { duration: 120 }
-            }
-
+            iconSource: camera.active ? "resources/icons/eye-open.svg" : "resources/icons/eye-off.svg"
             onClicked: {
                 if (camera.active) {
                     camera.stop()
@@ -575,96 +479,60 @@ Window {
             }
         }
 
-        Button {
+        AppButton {
             id: menuButton
             x: 16
             y: 16
-            width: 64
-            height: 64
-            padding: 0
             enabled: !window.menuOpen
             opacity: 1.0 - window.menuProgress
             visible: opacity > 0
 
-            background: Rectangle {
-                anchors.fill: parent
-                radius: width / 2
-                color: "#802f2f2f"
-                border.width: menuButton.pressed ? 3 : 0
-                border.color: menuButton.pressed ? "white" : "transparent"
+            Column {
+                anchors.centerIn: parent
+                spacing: 6
+                Rectangle { width: 28; height: 4; radius: 2; color: "white" }
+                Rectangle { width: 28; height: 4; radius: 2; color: "white" }
+                Rectangle { width: 28; height: 4; radius: 2; color: "white" }
             }
-
-            contentItem: Item {
-                anchors.fill: parent
-
-                Column {
-                    anchors.centerIn: parent
-                    spacing: 6
-                    Rectangle { width: 28; height: 4; radius: 2; color: "white" }
-                    Rectangle { width: 28; height: 4; radius: 2; color: "white" }
-                    Rectangle { width: 28; height: 4; radius: 2; color: "white" }
-                }
-            }
-
-            scale: menuButton.pressed ? 0.9 : 1.0
-            Behavior on scale { NumberAnimation { duration: 120 } }
 
             onClicked: window.menuOpen = true
         }
 
-        Button {
+        AppButton {
             id: timerButton
-            height: 64
             width: window.timerDelay > 0 ? timerContent.implicitWidth + 28 : 64
-            padding: 0
             anchors.top: parent.top
             anchors.topMargin: 16
             anchors.horizontalCenter: parent.horizontalCenter
             enabled: !window.recordingUi
-            opacity: enabled ? 1.0 : 0.5
+            fillColor: window.timerDelay > 0 ? "#2f6b3f" : "#802f2f2f"
 
             Behavior on width { NumberAnimation { duration: 150 } }
 
-            background: Rectangle {
-                anchors.fill: parent
-                radius: height / 2
-                color: window.timerDelay > 0 ? "#2f6b3f" : "#802f2f2f"
-                border.width: timerButton.pressed ? 3 : 0
-                border.color: timerButton.pressed ? "white" : "transparent"
-                Behavior on color { ColorAnimation { duration: 150 } }
-            }
+            Row {
+                id: timerContent
+                anchors.centerIn: parent
+                spacing: 6
 
-            contentItem: Item {
-                anchors.fill: parent
+                Image {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 36
+                    height: 36
+                    source: "resources/icons/timer-icon.svg"
+                    sourceSize.width: 64
+                    sourceSize.height: 64
+                    fillMode: Image.PreserveAspectFit
+                }
 
-                Row {
-                    id: timerContent
-                    anchors.centerIn: parent
-                    spacing: 6
-
-                    Image {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 36
-                        height: 36
-                        source: "resources/icons/timer-icon.svg"
-                        sourceSize.width: 64
-                        sourceSize.height: 64
-                        fillMode: Image.PreserveAspectFit
-                    }
-
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        visible: window.timerDelay > 0
-                        text: window.timerDelay + "s"
-                        color: "white"
-                        font.pixelSize: 18
-                        font.bold: true
-                    }
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: window.timerDelay > 0
+                    text: window.timerDelay + "s"
+                    color: "white"
+                    font.pixelSize: 18
+                    font.bold: true
                 }
             }
-
-            scale: timerButton.pressed ? 0.9 : 1.0
-            Behavior on scale { NumberAnimation { duration: 120 } }
 
             onClicked: timerPopup.open()
 
@@ -755,43 +623,12 @@ Window {
                 elide: Text.ElideRight
             }
 
-            Button {
+            AppButton {
                 id: closeMenuButton
-                width: 64
-                height: 64
-                padding: 0
+                fillColor: "#2f2f2f"
 
-                background: Rectangle {
-                    anchors.fill: parent
-                    radius: width / 2
-                    color: "#2f2f2f"
-                    border.width: closeMenuButton.pressed ? 3 : 0
-                    border.color: closeMenuButton.pressed ? "white" : "transparent"
-                }
-
-                contentItem: Item {
-                    anchors.fill: parent
-
-                    Rectangle {
-                        anchors.centerIn: parent
-                        width: 28
-                        height: 4
-                        radius: 2
-                        color: "white"
-                        rotation: 45
-                    }
-                    Rectangle {
-                        anchors.centerIn: parent
-                        width: 28
-                        height: 4
-                        radius: 2
-                        color: "white"
-                        rotation: -45
-                    }
-                }
-
-                scale: closeMenuButton.pressed ? 0.9 : 1.0
-                Behavior on scale { NumberAnimation { duration: 120 } }
+                Rectangle { anchors.centerIn: parent; width: 28; height: 4; radius: 2; color: "white"; rotation: 45 }
+                Rectangle { anchors.centerIn: parent; width: 28; height: 4; radius: 2; color: "white"; rotation: -45 }
 
                 onClicked: window.menuOpen = false
             }
@@ -830,92 +667,12 @@ Window {
                     width: parent.width
                     spacing: 12
 
-                    ComboBox {
+                    SelectorBox {
                         id: micSelector
                         width: micRow.width - micToggleButton.width - micRow.spacing
-                        height: 48
                         model: mediaDevices.audioInputs
                         textRole: "description"
                         enabled: !window.recordingUi
-                        opacity: enabled ? 1.0 : 0.5
-
-                        background: Rectangle {
-                            radius: height / 2
-                            color: "#3a3a3a"
-                            border.width: micSelector.pressed || micSelector.popup.visible ? 2 : 0
-                            border.color: "white"
-                        }
-
-                        contentItem: Text {
-                            leftPadding: 16
-                            rightPadding: micSelector.indicator.width + 24
-                            text: micSelector.displayText
-                            color: "white"
-                            font.pixelSize: 15
-                            elide: Text.ElideRight
-                            verticalAlignment: Text.AlignVCenter
-                        }
-
-                        indicator: Canvas {
-                            x: micSelector.width - width - 16
-                            y: (micSelector.height - height) / 2
-                            width: 14
-                            height: 8
-                            onPaint: {
-                                var ctx = getContext("2d")
-                                ctx.clearRect(0, 0, width, height)
-                                ctx.strokeStyle = "white"
-                                ctx.lineWidth = 2.5
-                                ctx.lineCap = "round"
-                                ctx.lineJoin = "round"
-                                ctx.beginPath()
-                                ctx.moveTo(1, 1)
-                                ctx.lineTo(7, 7)
-                                ctx.lineTo(13, 1)
-                                ctx.stroke()
-                            }
-                        }
-
-                        delegate: ItemDelegate {
-                            width: micSelector.width - 16
-                            height: 44
-                            highlighted: micSelector.highlightedIndex === index
-
-                            contentItem: Text {
-                                text: micSelector.textAt(index)
-                                color: "white"
-                                font.pixelSize: 14
-                                elide: Text.ElideRight
-                                verticalAlignment: Text.AlignVCenter
-                            }
-
-                            background: Rectangle {
-                                radius: 12
-                                color: parent.highlighted ? "#4a4a4a" : "transparent"
-                            }
-                        }
-
-                        popup: Popup {
-                            y: micSelector.height + 6
-                            width: micSelector.width
-                            implicitHeight: Math.min(contentItem.implicitHeight + 16, 240)
-                            padding: 8
-
-                            contentItem: ListView {
-                                clip: true
-                                implicitHeight: contentHeight
-                                model: micSelector.popup.visible ? micSelector.delegateModel : null
-                                currentIndex: micSelector.highlightedIndex
-                                ScrollIndicator.vertical: ScrollIndicator {}
-                            }
-
-                            background: Rectangle {
-                                radius: 16
-                                color: "#2f2f2f"
-                                border.width: 1
-                                border.color: "#33ffffff"
-                            }
-                        }
 
                         onActivated: (index) => {
                             audioInput.device = mediaDevices.audioInputs[index]
@@ -931,130 +688,25 @@ Window {
                         }
                     }
 
-                    Button {
+                    AppButton {
                         id: micToggleButton
                         width: 48
                         height: 48
-                        padding: 0
+                        iconSize: 24
+                        pressedBorderWidth: 2
                         enabled: !window.recordingUi
-                        opacity: enabled ? 1.0 : 0.5
-
-                        background: Rectangle {
-                            anchors.fill: parent
-                            radius: width / 2
-                            color: audioInput.muted ? "#6b2a2a" : "#3a3a3a"
-                            Behavior on color { ColorAnimation { duration: 150 } }
-                            border.width: micToggleButton.pressed ? 2 : 0
-                            border.color: micToggleButton.pressed ? "white" : "transparent"
-                        }
-
-                        contentItem: Item {
-                            anchors.fill: parent
-
-                            Image {
-                                anchors.centerIn: parent
-                                width: 24
-                                height: 24
-                                source: audioInput.muted ? "resources/icons/mic-off.svg" : "resources/icons/mic-on.svg"
-                                sourceSize.width: 48
-                                sourceSize.height: 48
-                                fillMode: Image.PreserveAspectFit
-                            }
-                        }
-
-                        scale: micToggleButton.pressed ? 0.9 : 1.0
-                        Behavior on scale { NumberAnimation { duration: 120 } }
-
+                        fillColor: audioInput.muted ? "#6b2a2a" : "#3a3a3a"
+                        iconSource: audioInput.muted ? "resources/icons/mic-off.svg" : "resources/icons/mic-on.svg"
                         onClicked: audioInput.muted = !audioInput.muted
                     }
                 }
 
-                ComboBox {
+                SelectorBox {
                     id: cameraSelector
                     width: parent.width
-                    height: 48
                     model: mediaDevices.videoInputs
                     textRole: "description"
                     enabled: !window.recordingUi
-                    opacity: enabled ? 1.0 : 0.5
-
-                    background: Rectangle {
-                        radius: height / 2
-                        color: "#3a3a3a"
-                        border.width: cameraSelector.pressed || cameraSelector.popup.visible ? 2 : 0
-                        border.color: "white"
-                    }
-
-                    contentItem: Text {
-                        leftPadding: 16
-                        rightPadding: cameraSelector.indicator.width + 24
-                        text: cameraSelector.displayText
-                        color: "white"
-                        font.pixelSize: 15
-                        elide: Text.ElideRight
-                        verticalAlignment: Text.AlignVCenter
-                    }
-
-                    indicator: Canvas {
-                        x: cameraSelector.width - width - 16
-                        y: (cameraSelector.height - height) / 2
-                        width: 14
-                        height: 8
-                        onPaint: {
-                            var ctx = getContext("2d")
-                            ctx.clearRect(0, 0, width, height)
-                            ctx.strokeStyle = "white"
-                            ctx.lineWidth = 2.5
-                            ctx.lineCap = "round"
-                            ctx.lineJoin = "round"
-                            ctx.beginPath()
-                            ctx.moveTo(1, 1)
-                            ctx.lineTo(7, 7)
-                            ctx.lineTo(13, 1)
-                            ctx.stroke()
-                        }
-                    }
-
-                    delegate: ItemDelegate {
-                        width: cameraSelector.width - 16
-                        height: 44
-                        highlighted: cameraSelector.highlightedIndex === index
-
-                        contentItem: Text {
-                            text: cameraSelector.textAt(index)
-                            color: "white"
-                            font.pixelSize: 14
-                            elide: Text.ElideRight
-                            verticalAlignment: Text.AlignVCenter
-                        }
-
-                        background: Rectangle {
-                            radius: 12
-                            color: parent.highlighted ? "#4a4a4a" : "transparent"
-                        }
-                    }
-
-                    popup: Popup {
-                        y: cameraSelector.height + 6
-                        width: cameraSelector.width
-                        implicitHeight: Math.min(contentItem.implicitHeight + 16, 240)
-                        padding: 8
-
-                        contentItem: ListView {
-                            clip: true
-                            implicitHeight: contentHeight
-                            model: cameraSelector.popup.visible ? cameraSelector.delegateModel : null
-                            currentIndex: cameraSelector.highlightedIndex
-                            ScrollIndicator.vertical: ScrollIndicator {}
-                        }
-
-                        background: Rectangle {
-                            radius: 16
-                            color: "#2f2f2f"
-                            border.width: 1
-                            border.color: "#33ffffff"
-                        }
-                    }
 
                     onActivated: (index) => {
                         camera.cameraDevice = mediaDevices.videoInputs[index]
