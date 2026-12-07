@@ -20,7 +20,7 @@ Rectangle {
         anchors.right: parent.right
         width: 3
         height: parent.height
-        color: "#33ffffff"
+        color: Theme.divider
     }
 
     Row {
@@ -36,8 +36,8 @@ Rectangle {
             width: menuHeader.width - closeMenuButton.width
             height: closeMenuButton.height
             text: qsTr("Settings")
-            color: "white"
-            font.pixelSize: 32
+            color: Theme.foreground
+            font.pixelSize: Theme.fontTitle
             font.bold: true
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
@@ -46,10 +46,10 @@ Rectangle {
 
         AppButton {
             id: closeMenuButton
-            fillColor: "#2f2f2f"
+            fillColor: Theme.surface
 
-            Rectangle { anchors.centerIn: parent; width: 28; height: 4; radius: 2; color: "white"; rotation: 45 }
-            Rectangle { anchors.centerIn: parent; width: 28; height: 4; radius: 2; color: "white"; rotation: -45 }
+            Rectangle { anchors.centerIn: parent; width: 28; height: 4; radius: 2; color: Theme.foreground; rotation: 45 }
+            Rectangle { anchors.centerIn: parent; width: 28; height: 4; radius: 2; color: Theme.foreground; rotation: -45 }
 
             onClicked: root.closeRequested()
         }
@@ -67,7 +67,7 @@ Rectangle {
         radius: 20
         color: "#2b2b2b"
         border.width: 2
-        border.color: "#33ffffff"
+        border.color: Theme.divider
 
         Column {
             id: sourcesColumn
@@ -78,7 +78,7 @@ Rectangle {
             Text {
                 text: qsTr("Sources")
                 color: "#aaaaaa"
-                font.pixelSize: 14
+                font.pixelSize: Theme.fontSmall
                 font.bold: true
                 leftPadding: 4
             }
@@ -118,7 +118,7 @@ Rectangle {
                     iconSize: 24
                     pressedBorderWidth: 2
                     enabled: !root.recordingUi
-                    fillColor: root.muted ? "#6b2a2a" : "#3a3a3a"
+                    fillColor: root.muted ? Theme.accentMuted : Theme.control
                     iconSource: root.muted ? "resources/icons/mic-off.svg" : "resources/icons/mic-on.svg"
                     onClicked: root.audio.muted = !root.audio.muted
                 }

@@ -22,7 +22,7 @@ Column {
 
         background: Rectangle {
             radius: width / 2
-            color: "#802f2f2f"
+            color: Theme.glass
         }
         contentItem: Item {
             Rectangle {
@@ -30,12 +30,12 @@ Column {
                 width: 38
                 height: 38
                 radius: width / 2
-                color: snapDuringRecordButton.enabled ? "white" : "gray"
+                color: snapDuringRecordButton.enabled ? Theme.foreground : Theme.disabled
             }
         }
 
         scale: snapDuringRecordButton.pressed ? 0.9 : 1.0
-        Behavior on scale { NumberAnimation { duration: 120 } }
+        Behavior on scale { NumberAnimation { duration: Theme.animPress } }
 
         onClicked: root.snapClicked()
     }
@@ -48,7 +48,7 @@ Column {
         Rectangle {
             anchors.fill: parent
             radius: width / 2
-            color: "#802f2f2f"
+            color: Theme.glass
         }
 
         Button {
@@ -65,8 +65,8 @@ Column {
                     anchors.centerIn: parent
                     spacing: 6
                     visible: !root.paused
-                    Rectangle { width: 10; height: 28; radius: 4; color: "white" }
-                    Rectangle { width: 10; height: 28; radius: 4; color: "white" }
+                    Rectangle { width: 10; height: 28; radius: 4; color: Theme.foreground }
+                    Rectangle { width: 10; height: 28; radius: 4; color: Theme.foreground }
                 }
 
                 Canvas {
@@ -93,7 +93,7 @@ Column {
             }
 
             scale: pauseButton.pressed ? 0.9 : 1.0
-            Behavior on scale { NumberAnimation { duration: 120 } }
+            Behavior on scale { NumberAnimation { duration: Theme.animPress } }
 
             onClicked: root.pauseClicked()
         }
@@ -113,12 +113,12 @@ Column {
                     width: 28
                     height: 28
                     radius: 6
-                    color: "white"
+                    color: Theme.foreground
                 }
             }
 
             scale: stopButton.pressed ? 0.9 : 1.0
-            Behavior on scale { NumberAnimation { duration: 120 } }
+            Behavior on scale { NumberAnimation { duration: Theme.animPress } }
 
             onClicked: root.stopClicked()
         }

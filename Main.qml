@@ -21,7 +21,7 @@ Window {
     property real menuWidth: Math.min(320, width * 0.6)
     property real menuProgress: menuOpen ? 1 : 0
     Behavior on menuProgress {
-        NumberAnimation { duration: 250; easing.type: Easing.InOutCubic }
+        NumberAnimation { duration: Theme.animMenu; easing.type: Easing.InOutCubic }
     }
 
     color: "#1e1e1e"
@@ -192,8 +192,8 @@ Window {
                 Text {
                     anchors.centerIn: parent
                     text: camera.errorString !== "" ? camera.errorString : qsTr("Initializing camera / No camera found")
-                    color: "white"
-                    font.pixelSize: 14
+                    color: Theme.foreground
+                    font.pixelSize: Theme.fontSmall
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.WordWrap
                 }
@@ -212,13 +212,13 @@ Window {
                 width: 14
                 height: 14
                 radius: 7
-                color: recorder.recorderState === MediaRecorder.PausedState ? "gray" : "red"
+                color: recorder.recorderState === MediaRecorder.PausedState ? Theme.disabled : "red"
                 anchors.verticalCenter: parent.verticalCenter
             }
 
             Text {
-                color: "white"
-                font.pixelSize: 18
+                color: Theme.foreground
+                font.pixelSize: Theme.fontBody
                 font.bold: true
                 style: Text.Outline
                 styleColor: "black"
@@ -239,14 +239,14 @@ Window {
             width: processingText.implicitWidth + 24
             height: processingText.implicitHeight + 12
             radius: 6
-            color: "#99000000"
+            color: Theme.scrim
             visible: videoFixer.busy
 
             Text {
                 id: processingText
                 anchors.centerIn: parent
-                color: "white"
-                font.pixelSize: 16
+                color: Theme.foreground
+                font.pixelSize: Theme.fontMedium
                 text: qsTr("Processing video...")
             }
         }
@@ -282,9 +282,9 @@ Window {
                 background: Rectangle {
                     anchors.fill: parent
                     radius: width / 2
-                    color: window.videoMode ? (takePhoto_VideoButton.enabled ? "white" : "gray") : "transparent"
+                    color: window.videoMode ? (takePhoto_VideoButton.enabled ? Theme.foreground : Theme.disabled) : "transparent"
                     border.width: 4
-                    border.color: takePhoto_VideoButton.enabled ? "white" : "gray"
+                    border.color: takePhoto_VideoButton.enabled ? Theme.foreground : Theme.disabled
                 }
 
                 contentItem: Item {
@@ -293,20 +293,20 @@ Window {
                         width: window.videoMode ? 32 : 66
                         height: window.videoMode ? 32 : 66
                         radius: width / 2
-                        color: window.videoMode ? (takePhoto_VideoButton.enabled ? "#E53935" : "#555555") : (takePhoto_VideoButton.enabled ? "white" : "gray")
+                        color: window.videoMode ? (takePhoto_VideoButton.enabled ? Theme.accentRecord : "#555555") : (takePhoto_VideoButton.enabled ? Theme.foreground : Theme.disabled)
 
                         scale: takePhoto_VideoButton.pressed ? 0.8 : 1.0
 
                         Behavior on scale {
-                            NumberAnimation { duration: 120 }
+                            NumberAnimation { duration: Theme.animPress }
                         }
 
                         Behavior on width {
-                            NumberAnimation { duration: 120 }
+                            NumberAnimation { duration: Theme.animPress }
                         }
 
                         Behavior on height {
-                            NumberAnimation { duration: 120 }
+                            NumberAnimation { duration: Theme.animPress }
                         }
                     }
                 }
@@ -382,9 +382,9 @@ Window {
             Column {
                 anchors.centerIn: parent
                 spacing: 6
-                Rectangle { width: 28; height: 4; radius: 2; color: "white" }
-                Rectangle { width: 28; height: 4; radius: 2; color: "white" }
-                Rectangle { width: 28; height: 4; radius: 2; color: "white" }
+                Rectangle { width: 28; height: 4; radius: 2; color: Theme.foreground }
+                Rectangle { width: 28; height: 4; radius: 2; color: Theme.foreground }
+                Rectangle { width: 28; height: 4; radius: 2; color: Theme.foreground }
             }
 
             onClicked: window.menuOpen = true

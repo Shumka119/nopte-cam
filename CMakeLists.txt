@@ -14,6 +14,8 @@ add_executable(NopteCamApp
     src/main.cpp
 )
 
+set_source_files_properties(Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+
 qt_add_qml_module(NopteCamApp
     URI "NopteCam"
     VERSION 1.0
@@ -25,6 +27,7 @@ qt_add_qml_module(NopteCamApp
         CountdownOverlay.qml
         SideMenu.qml
         RecordingControls.qml
+        Theme.qml
     RESOURCES
         resources/icons/image-icon.svg
         resources/icons/video-icon.svg

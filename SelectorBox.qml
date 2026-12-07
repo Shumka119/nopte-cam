@@ -9,17 +9,17 @@ ComboBox {
 
     background: Rectangle {
         radius: height / 2
-        color: "#3a3a3a"
+        color: Theme.control
         border.width: control.pressed || control.popup.visible ? 2 : 0
-        border.color: "white"
+        border.color: Theme.foreground
     }
 
     contentItem: Text {
         leftPadding: 16
         rightPadding: control.indicator.width + 24
         text: control.displayText
-        color: "white"
-        font.pixelSize: 15
+        color: Theme.foreground
+        font.pixelSize: Theme.fontControl
         elide: Text.ElideRight
         verticalAlignment: Text.AlignVCenter
     }
@@ -51,15 +51,15 @@ ComboBox {
 
         contentItem: Text {
             text: control.textAt(index)
-            color: "white"
-            font.pixelSize: 14
+            color: Theme.foreground
+            font.pixelSize: Theme.fontSmall
             elide: Text.ElideRight
             verticalAlignment: Text.AlignVCenter
         }
 
         background: Rectangle {
             radius: 12
-            color: parent.highlighted ? "#4a4a4a" : "transparent"
+            color: parent.highlighted ? Theme.controlHighlight : "transparent"
         }
     }
 
@@ -79,9 +79,9 @@ ComboBox {
 
         background: Rectangle {
             radius: 16
-            color: "#2f2f2f"
+            color: Theme.surface
             border.width: 1
-            border.color: "#33ffffff"
+            border.color: Theme.divider
         }
     }
 }

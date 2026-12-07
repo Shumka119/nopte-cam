@@ -8,9 +8,9 @@ AppButton {
     signal delaySelected(int value)
 
     width: control.delay > 0 ? timerContent.implicitWidth + 28 : 64
-    fillColor: control.delay > 0 ? "#2f6b3f" : "#802f2f2f"
+    fillColor: control.delay > 0 ? Theme.accentTimer : Theme.glass
 
-    Behavior on width { NumberAnimation { duration: 150 } }
+    Behavior on width { NumberAnimation { duration: Theme.animShort } }
 
     Row {
         id: timerContent
@@ -31,8 +31,8 @@ AppButton {
             anchors.verticalCenter: parent.verticalCenter
             visible: control.delay > 0
             text: control.delay + "s"
-            color: "white"
-            font.pixelSize: 18
+            color: Theme.foreground
+            font.pixelSize: Theme.fontBody
             font.bold: true
         }
     }
@@ -48,9 +48,9 @@ AppButton {
 
         background: Rectangle {
             radius: 16
-            color: "#2f2f2f"
+            color: Theme.surface
             border.width: 1
-            border.color: "#33ffffff"
+            border.color: Theme.divider
         }
 
         contentItem: Column {
@@ -66,8 +66,8 @@ AppButton {
 
                     contentItem: Text {
                         text: modelData === 0 ? qsTr("Off") : modelData + "s"
-                        color: "white"
-                        font.pixelSize: 16
+                        color: Theme.foreground
+                        font.pixelSize: Theme.fontMedium
                         font.bold: control.delay === modelData
                         verticalAlignment: Text.AlignVCenter
                         leftPadding: 8
@@ -75,8 +75,8 @@ AppButton {
 
                     background: Rectangle {
                         radius: 12
-                        color: control.delay === modelData ? "#4a4a4a"
-                               : (optionDelegate.hovered ? "#3a3a3a" : "transparent")
+                        color: control.delay === modelData ? Theme.controlHighlight
+                               : (optionDelegate.hovered ? Theme.control : "transparent")
                     }
 
                     onClicked: {

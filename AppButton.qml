@@ -6,7 +6,7 @@ Button {
 
     property url iconSource
     property real iconSize: 36
-    property color fillColor: "#802f2f2f"
+    property color fillColor: Theme.glass
     property int pressedBorderWidth: 3
     default property alias content: contentHolder.data
 
@@ -20,8 +20,8 @@ Button {
         radius: height / 2
         color: control.fillColor
         border.width: control.pressed ? control.pressedBorderWidth : 0
-        border.color: control.pressed ? "white" : "transparent"
-        Behavior on color { ColorAnimation { duration: 150 } }
+        border.color: control.pressed ? Theme.foreground : "transparent"
+        Behavior on color { ColorAnimation { duration: Theme.animShort } }
     }
 
     contentItem: Item {
@@ -45,5 +45,5 @@ Button {
     }
 
     scale: control.pressed ? 0.9 : 1.0
-    Behavior on scale { NumberAnimation { duration: 120 } }
+    Behavior on scale { NumberAnimation { duration: Theme.animPress } }
 }

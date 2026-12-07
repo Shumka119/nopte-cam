@@ -7,7 +7,7 @@ Rectangle {
     signal cancelRequested()
 
     z: 100
-    color: "#99000000"
+    color: Theme.scrim
     visible: root.value > 0
 
     MouseArea {
@@ -19,7 +19,7 @@ Rectangle {
         id: countdownText
         anchors.centerIn: parent
         text: root.value
-        color: "white"
+        color: Theme.foreground
         font.pixelSize: Math.round(Math.min(root.width, root.height) * 0.35)
         font.bold: true
         antialiasing: true
@@ -32,7 +32,7 @@ Rectangle {
         anchors.bottomMargin: 48
         text: qsTr("Tap anywhere to cancel")
         color: "#cccccc"
-        font.pixelSize: 24
+        font.pixelSize: Theme.fontLarge
     }
 
     NumberAnimation {
@@ -41,7 +41,7 @@ Rectangle {
         property: "scale"
         from: 1.3
         to: 1.0
-        duration: 300
+        duration: Theme.animPop
         easing.type: Easing.OutCubic
     }
 
