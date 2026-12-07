@@ -336,130 +336,22 @@ Window {
             }
         }
 
-        Column {
+        RecordingControls {
             visible: window.recordingUi
             anchors.right: parent.right
             anchors.rightMargin: 16
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 16
-
-            Button {
-                id: snapDuringRecordButton
-                width: 64
-                height: 64
-                padding: 0
-                enabled: camera.active && imageCapture.readyForCapture
-                anchors.horizontalCenter: parent.horizontalCenter
-
-                background: Rectangle {
-                    radius: width / 2
-                    color: "#802f2f2f"
-                }
-                contentItem: Item {
-                    Rectangle {
-                        anchors.centerIn: parent
-                        width: 38
-                        height: 38
-                        radius: width / 2
-                        color: snapDuringRecordButton.enabled ? "white" : "gray"
-                    }
-                }
-
-                scale: snapDuringRecordButton.pressed ? 0.9 : 1.0
-                Behavior on scale { NumberAnimation { duration: 120 } }
-
-                onClicked: window.capturePhoto()
-            }
-
-            Item {
-                width: 64
-                height: 136
-                anchors.horizontalCenter: parent.horizontalCenter
-
-                Rectangle {
-                    anchors.fill: parent
-                    radius: width / 2
-                    color: "#802f2f2f"
-                }
-
-                Button {
-                    id: pauseButton
-                    width: 64
-                    height: 64  
-                    padding: 0
-                    anchors.top: parent.top
-                    anchors.horizontalCenter: parent.horizontalCenter
-
-                    background: Item {}
-                    contentItem: Item {
-                        Row {
-                            anchors.centerIn: parent
-                            spacing: 6
-                            visible: recorder.recorderState !== MediaRecorder.PausedState
-                            Rectangle { width: 10; height: 28; radius: 4; color: "white" }
-                            Rectangle { width: 10; height: 28; radius: 4; color: "white" }
-                        }
-
-                        Canvas {
-                            anchors.centerIn: parent
-                            width: 28
-                            height: 28
-                            visible: recorder.recorderState === MediaRecorder.PausedState
-                            onPaint: {
-                                var ctx = getContext("2d")
-                                ctx.clearRect(0, 0, width, height)
-                                ctx.fillStyle = "white"
-                                ctx.strokeStyle = "white"
-                                ctx.lineWidth = 6
-                                ctx.lineJoin = "round"
-                                ctx.beginPath()
-                                ctx.moveTo(7, 5)
-                                ctx.lineTo(7, 23)
-                                ctx.lineTo(23, 14)
-                                ctx.closePath()
-                                ctx.fill()
-                                ctx.stroke()
-                            }
-                        }
-                    }
-
-                    scale: pauseButton.pressed ? 0.9 : 1.0
-                    Behavior on scale { NumberAnimation { duration: 120 } }
-
-                    onClicked: {
-                        if (recorder.recorderState === MediaRecorder.RecordingState) {
-                            recorder.pause()
-                        } else if (recorder.recorderState === MediaRecorder.PausedState) {
-                            recorder.record()
-                        }
-                    }
-                }
-
-                Button {
-                    id: stopButton
-                    width: 64
-                    height: 64
-                    padding: 0
-                    anchors.bottom: parent.bottom
-                    anchors.horizontalCenter: parent.horizontalCenter
-
-                    background: Item {}
-                    contentItem: Item {
-                        Rectangle {
-                            anchors.centerIn: parent
-                            width: 28
-                            height: 28
-                            radius: 6
-                            color: "white"
-                        }
-                    }
-
-                    scale: stopButton.pressed ? 0.9 : 1.0
-                    Behavior on scale { NumberAnimation { duration: 120 } }
-
-                    onClicked: recorder.stop()
+            canSnap: camera.active && imageCapture.readyForCapture
+            paused: recorder.recorderState === MediaRecorder.PausedState
+            onSnapClicked: window.capturePhoto()
+            onPauseClicked: {
+                if (recorder.recorderState === MediaRecorder.RecordingState) {
+                    recorder.pause()
+                } else if (recorder.recorderState === MediaRecorder.PausedState) {
+                    recorder.record()
                 }
             }
+            onStopClicked: recorder.stop()
         }
 
         AppButton {
@@ -509,143 +401,16 @@ Window {
         }
     }
 
-    Rectangle {
+    SideMenu {
         id: sideMenu
         width: window.menuWidth
         height: parent.height
-        x: -width * (1 - window.menuProgress)
-        visible: window.menuProgress > 0
-        color: "#252525"
-
-        Rectangle {
-            anchors.right: parent.right
-            width: 3
-            height: parent.height
-            color: "#33ffffff"
-        }
-
-        Row {
-            id: menuHeader
-            anchors.top: parent.top
-            anchors.right: parent.right
-            anchors.topMargin: 16
-            anchors.rightMargin: 16
-            width: parent.width - 32
-            spacing: 0
-
-            Text {
-                width: menuHeader.width - closeMenuButton.width
-                height: closeMenuButton.height
-                text: qsTr("Settings")
-                color: "white"
-                font.pixelSize: 32
-                font.bold: true
-                horizontalAlignment: Text.AlignHCenter
-                verticalAlignment: Text.AlignVCenter
-                elide: Text.ElideRight
-            }
-
-            AppButton {
-                id: closeMenuButton
-                fillColor: "#2f2f2f"
-
-                Rectangle { anchors.centerIn: parent; width: 28; height: 4; radius: 2; color: "white"; rotation: 45 }
-                Rectangle { anchors.centerIn: parent; width: 28; height: 4; radius: 2; color: "white"; rotation: -45 }
-
-                onClicked: window.menuOpen = false
-            }
-        }
-
-        Rectangle {
-            id: sourcesSection
-            anchors.top: menuHeader.bottom
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.topMargin: 24
-            anchors.leftMargin: 16
-            anchors.rightMargin: 16
-            height: sourcesColumn.implicitHeight + 24
-            radius: 20
-            color: "#2b2b2b"
-            border.width: 2
-            border.color: "#33ffffff"
-
-            Column {
-                id: sourcesColumn
-                anchors.fill: parent
-                anchors.margins: 12
-                spacing: 12
-
-                Text {
-                    text: qsTr("Sources")
-                    color: "#aaaaaa"
-                    font.pixelSize: 14
-                    font.bold: true
-                    leftPadding: 4
-                }
-
-                Row {
-                    id: micRow
-                    width: parent.width
-                    spacing: 12
-
-                    SelectorBox {
-                        id: micSelector
-                        width: micRow.width - micToggleButton.width - micRow.spacing
-                        model: mediaDevices.audioInputs
-                        textRole: "description"
-                        enabled: !window.recordingUi
-
-                        onActivated: (index) => {
-                            audioInput.device = mediaDevices.audioInputs[index]
-                        }
-
-                        Component.onCompleted: {
-                            for (var i = 0; i < mediaDevices.audioInputs.length; i++) {
-                                if (mediaDevices.audioInputs[i].id === mediaDevices.defaultAudioInput.id) {
-                                    currentIndex = i
-                                    break
-                                }
-                            }
-                        }
-                    }
-
-                    AppButton {
-                        id: micToggleButton
-                        width: 48
-                        height: 48
-                        iconSize: 24
-                        pressedBorderWidth: 2
-                        enabled: !window.recordingUi
-                        fillColor: audioInput.muted ? "#6b2a2a" : "#3a3a3a"
-                        iconSource: audioInput.muted ? "resources/icons/mic-off.svg" : "resources/icons/mic-on.svg"
-                        onClicked: audioInput.muted = !audioInput.muted
-                    }
-                }
-
-                SelectorBox {
-                    id: cameraSelector
-                    width: parent.width
-                    model: mediaDevices.videoInputs
-                    textRole: "description"
-                    enabled: !window.recordingUi
-
-                    onActivated: (index) => {
-                        camera.cameraDevice = mediaDevices.videoInputs[index]
-                        camera.pickBestFormat()
-                    }
-
-                    Component.onCompleted: {
-                        for (var i = 0; i < mediaDevices.videoInputs.length; i++) {
-                            if (mediaDevices.videoInputs[i].id === camera.cameraDevice.id) {
-                                currentIndex = i
-                                break
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        progress: window.menuProgress
+        recordingUi: window.recordingUi
+        devices: mediaDevices
+        audio: audioInput
+        cam: camera
+        onCloseRequested: window.menuOpen = false
     }
 
     CountdownOverlay {
