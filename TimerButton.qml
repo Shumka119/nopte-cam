@@ -7,7 +7,7 @@ AppButton {
     property int delay: 0
     signal delaySelected(int value)
 
-    width: control.delay > 0 ? timerContent.implicitWidth + 28 : 64
+    width: control.delay > 0 ? timerContent.implicitWidth + Theme.dp(28) : Theme.dp(64)
     fillColor: control.delay > 0 ? Theme.accentTimer : Theme.glass
 
     Behavior on width { NumberAnimation { duration: Theme.animShort } }
@@ -15,15 +15,15 @@ AppButton {
     Row {
         id: timerContent
         anchors.centerIn: parent
-        spacing: 6
+        spacing: Theme.dp(6)
 
         Image {
             anchors.verticalCenter: parent.verticalCenter
-            width: 36
-            height: 36
+            width: Theme.dp(36)
+            height: Theme.dp(36)
             source: "resources/icons/timer-icon.svg"
-            sourceSize.width: 64
-            sourceSize.height: 64
+            sourceSize.width: Theme.dp(64)
+            sourceSize.height: Theme.dp(64)
             fillMode: Image.PreserveAspectFit
         }
 
@@ -42,19 +42,19 @@ AppButton {
     Popup {
         id: timerPopup
         x: (control.width - width) / 2
-        y: control.height + 8
-        width: 140
-        padding: 8
+        y: control.height + Theme.dp(8)
+        width: Theme.dp(140)
+        padding: Theme.dp(8)
 
         background: Rectangle {
-            radius: 16
+            radius: Theme.dp(16)
             color: Theme.surface
             border.width: 1
             border.color: Theme.divider
         }
 
         contentItem: Column {
-            spacing: 2
+            spacing: Theme.dp(2)
 
             Repeater {
                 model: [0, 3, 5, 10]
@@ -62,7 +62,7 @@ AppButton {
                 delegate: ItemDelegate {
                     id: optionDelegate
                     width: parent.width
-                    height: 44
+                    height: Theme.dp(44)
 
                     contentItem: Text {
                         text: modelData === 0 ? qsTr("Off") : modelData + "s"
@@ -70,11 +70,11 @@ AppButton {
                         font.pixelSize: Theme.fontMedium
                         font.bold: control.delay === modelData
                         verticalAlignment: Text.AlignVCenter
-                        leftPadding: 8
+                        leftPadding: Theme.dp(8)
                     }
 
                     background: Rectangle {
-                        radius: 12
+                        radius: Theme.dp(12)
                         color: control.delay === modelData ? Theme.controlHighlight
                                : (optionDelegate.hovered ? Theme.control : "transparent")
                     }

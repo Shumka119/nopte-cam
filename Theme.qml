@@ -2,6 +2,9 @@ pragma Singleton
 import QtQuick
 
 QtObject {
+    property real ui: 1.0
+    function dp(v) { return Math.round(v * ui) }
+
     readonly property color glass: "#802f2f2f"
     readonly property color scrim: "#99000000"
     readonly property color surface: "#2f2f2f"
@@ -14,12 +17,12 @@ QtObject {
     readonly property color accentTimer: "#2f6b3f"
     readonly property color accentMuted: "#6b2a2a"
 
-    readonly property int fontTitle: 32
-    readonly property int fontLarge: 24
-    readonly property int fontBody: 18
-    readonly property int fontMedium: 16
-    readonly property int fontControl: 15
-    readonly property int fontSmall: 14
+    readonly property int fontTitle: dp(32)
+    readonly property int fontLarge: dp(24)
+    readonly property int fontBody: dp(18)
+    readonly property int fontMedium: dp(16)
+    readonly property int fontControl: dp(15)
+    readonly property int fontSmall: dp(14)
 
     readonly property int animPress: 120
     readonly property int animShort: 150

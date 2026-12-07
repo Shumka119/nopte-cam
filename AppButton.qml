@@ -5,13 +5,13 @@ Button {
     id: control
 
     property url iconSource
-    property real iconSize: 36
+    property real iconSize: Theme.dp(36)
     property color fillColor: Theme.glass
     property int pressedBorderWidth: 3
     default property alias content: contentHolder.data
 
-    width: 64
-    height: 64
+    width: Theme.dp(64)
+    height: Theme.dp(64)
     padding: 0
     opacity: enabled ? 1.0 : 0.5
 

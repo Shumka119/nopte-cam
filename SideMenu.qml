@@ -27,9 +27,9 @@ Rectangle {
         id: menuHeader
         anchors.top: parent.top
         anchors.right: parent.right
-        anchors.topMargin: 16
-        anchors.rightMargin: 16
-        width: parent.width - 32
+        anchors.topMargin: Theme.dp(16)
+        anchors.rightMargin: Theme.dp(16)
+        width: parent.width - Theme.dp(32)
         spacing: 0
 
         Text {
@@ -48,8 +48,8 @@ Rectangle {
             id: closeMenuButton
             fillColor: Theme.surface
 
-            Rectangle { anchors.centerIn: parent; width: 28; height: 4; radius: 2; color: Theme.foreground; rotation: 45 }
-            Rectangle { anchors.centerIn: parent; width: 28; height: 4; radius: 2; color: Theme.foreground; rotation: -45 }
+            Rectangle { anchors.centerIn: parent; width: Theme.dp(28); height: Theme.dp(4); radius: Theme.dp(2); color: Theme.foreground; rotation: 45 }
+            Rectangle { anchors.centerIn: parent; width: Theme.dp(28); height: Theme.dp(4); radius: Theme.dp(2); color: Theme.foreground; rotation: -45 }
 
             onClicked: root.closeRequested()
         }
@@ -60,11 +60,11 @@ Rectangle {
         anchors.top: menuHeader.bottom
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.topMargin: 24
-        anchors.leftMargin: 16
-        anchors.rightMargin: 16
-        height: sourcesColumn.implicitHeight + 24
-        radius: 20
+        anchors.topMargin: Theme.dp(24)
+        anchors.leftMargin: Theme.dp(16)
+        anchors.rightMargin: Theme.dp(16)
+        height: sourcesColumn.implicitHeight + Theme.dp(24)
+        radius: Theme.dp(20)
         color: "#2b2b2b"
         border.width: 2
         border.color: Theme.divider
@@ -72,21 +72,21 @@ Rectangle {
         Column {
             id: sourcesColumn
             anchors.fill: parent
-            anchors.margins: 12
-            spacing: 12
+            anchors.margins: Theme.dp(12)
+            spacing: Theme.dp(12)
 
             Text {
                 text: qsTr("Sources")
                 color: "#aaaaaa"
                 font.pixelSize: Theme.fontSmall
                 font.bold: true
-                leftPadding: 4
+                leftPadding: Theme.dp(4)
             }
 
             Row {
                 id: micRow
                 width: parent.width
-                spacing: 12
+                spacing: Theme.dp(12)
 
                 SelectorBox {
                     id: micSelector
@@ -113,9 +113,9 @@ Rectangle {
 
                 AppButton {
                     id: micToggleButton
-                    width: 48
-                    height: 48
-                    iconSize: 24
+                    width: Theme.dp(48)
+                    height: Theme.dp(48)
+                    iconSize: Theme.dp(24)
                     pressedBorderWidth: 2
                     enabled: !root.recordingUi
                     fillColor: root.muted ? Theme.accentMuted : Theme.control

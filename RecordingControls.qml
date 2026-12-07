@@ -10,12 +10,12 @@ Column {
     signal pauseClicked()
     signal stopClicked()
 
-    spacing: 16
+    spacing: Theme.dp(16)
 
     Button {
         id: snapDuringRecordButton
-        width: 64
-        height: 64
+        width: Theme.dp(64)
+        height: Theme.dp(64)
         padding: 0
         enabled: root.canSnap
         anchors.horizontalCenter: parent.horizontalCenter
@@ -27,8 +27,8 @@ Column {
         contentItem: Item {
             Rectangle {
                 anchors.centerIn: parent
-                width: 38
-                height: 38
+                width: Theme.dp(38)
+                height: Theme.dp(38)
                 radius: width / 2
                 color: snapDuringRecordButton.enabled ? Theme.foreground : Theme.disabled
             }
@@ -41,8 +41,8 @@ Column {
     }
 
     Item {
-        width: 64
-        height: 136
+        width: Theme.dp(64)
+        height: Theme.dp(136)
         anchors.horizontalCenter: parent.horizontalCenter
 
         Rectangle {
@@ -53,8 +53,8 @@ Column {
 
         Button {
             id: pauseButton
-            width: 64
-            height: 64
+            width: Theme.dp(64)
+            height: Theme.dp(64)
             padding: 0
             anchors.top: parent.top
             anchors.horizontalCenter: parent.horizontalCenter
@@ -63,20 +63,21 @@ Column {
             contentItem: Item {
                 Row {
                     anchors.centerIn: parent
-                    spacing: 6
+                    spacing: Theme.dp(6)
                     visible: !root.paused
-                    Rectangle { width: 10; height: 28; radius: 4; color: Theme.foreground }
-                    Rectangle { width: 10; height: 28; radius: 4; color: Theme.foreground }
+                    Rectangle { width: Theme.dp(10); height: Theme.dp(28); radius: Theme.dp(4); color: Theme.foreground }
+                    Rectangle { width: Theme.dp(10); height: Theme.dp(28); radius: Theme.dp(4); color: Theme.foreground }
                 }
 
                 Canvas {
                     anchors.centerIn: parent
-                    width: 28
-                    height: 28
+                    width: Theme.dp(28)
+                    height: Theme.dp(28)
                     visible: root.paused
                     onPaint: {
                         var ctx = getContext("2d")
                         ctx.clearRect(0, 0, width, height)
+                        ctx.scale(width / 28, height / 28)
                         ctx.fillStyle = "white"
                         ctx.strokeStyle = "white"
                         ctx.lineWidth = 6
@@ -89,6 +90,7 @@ Column {
                         ctx.fill()
                         ctx.stroke()
                     }
+                    onWidthChanged: requestPaint()
                 }
             }
 
@@ -100,8 +102,8 @@ Column {
 
         Button {
             id: stopButton
-            width: 64
-            height: 64
+            width: Theme.dp(64)
+            height: Theme.dp(64)
             padding: 0
             anchors.bottom: parent.bottom
             anchors.horizontalCenter: parent.horizontalCenter
@@ -110,9 +112,9 @@ Column {
             contentItem: Item {
                 Rectangle {
                     anchors.centerIn: parent
-                    width: 28
-                    height: 28
-                    radius: 6
+                    width: Theme.dp(28)
+                    height: Theme.dp(28)
+                    radius: Theme.dp(6)
                     color: Theme.foreground
                 }
             }

@@ -4,7 +4,7 @@ import QtQuick.Controls
 ComboBox {
     id: control
 
-    height: 48
+    height: Theme.dp(48)
     opacity: enabled ? 1.0 : 0.5
 
     background: Rectangle {
@@ -15,8 +15,8 @@ ComboBox {
     }
 
     contentItem: Text {
-        leftPadding: 16
-        rightPadding: control.indicator.width + 24
+        leftPadding: Theme.dp(16)
+        rightPadding: control.indicator.width + Theme.dp(24)
         text: control.displayText
         color: Theme.foreground
         font.pixelSize: Theme.fontControl
@@ -25,13 +25,14 @@ ComboBox {
     }
 
     indicator: Canvas {
-        x: control.width - width - 16
+        x: control.width - width - Theme.dp(16)
         y: (control.height - height) / 2
-        width: 14
-        height: 8
+        width: Theme.dp(14)
+        height: Theme.dp(8)
         onPaint: {
             var ctx = getContext("2d")
             ctx.clearRect(0, 0, width, height)
+            ctx.scale(width / 14, height / 8)
             ctx.strokeStyle = "white"
             ctx.lineWidth = 2.5
             ctx.lineCap = "round"
@@ -42,11 +43,12 @@ ComboBox {
             ctx.lineTo(13, 1)
             ctx.stroke()
         }
+        onWidthChanged: requestPaint()
     }
 
     delegate: ItemDelegate {
-        width: control.width - 16
-        height: 44
+        width: control.width - Theme.dp(16)
+        height: Theme.dp(44)
         highlighted: control.highlightedIndex === index
 
         contentItem: Text {
@@ -58,16 +60,16 @@ ComboBox {
         }
 
         background: Rectangle {
-            radius: 12
+            radius: Theme.dp(12)
             color: parent.highlighted ? Theme.controlHighlight : "transparent"
         }
     }
 
     popup: Popup {
-        y: control.height + 6
+        y: control.height + Theme.dp(6)
         width: control.width
-        implicitHeight: Math.min(contentItem.implicitHeight + 16, 240)
-        padding: 8
+        implicitHeight: Math.min(contentItem.implicitHeight + Theme.dp(16), Theme.dp(240))
+        padding: Theme.dp(8)
 
         contentItem: ListView {
             clip: true
@@ -78,7 +80,7 @@ ComboBox {
         }
 
         background: Rectangle {
-            radius: 16
+            radius: Theme.dp(16)
             color: Theme.surface
             border.width: 1
             border.color: Theme.divider

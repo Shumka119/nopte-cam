@@ -9,6 +9,8 @@ Window {
     id: window
     width: 1280
     height: 720
+    minimumWidth: 640
+    minimumHeight: 480
     visible: true
     title: qsTr("NopteCam")
 
@@ -18,10 +20,16 @@ Window {
     property int countdownValue: 0
 
     property bool menuOpen: false
-    property real menuWidth: Math.min(320, width * 0.6)
+    property real menuWidth: Math.min(Theme.dp(320), width * 0.6)
     property real menuProgress: menuOpen ? 1 : 0
     Behavior on menuProgress {
         NumberAnimation { duration: Theme.animMenu; easing.type: Easing.InOutCubic }
+    }
+
+    Binding {
+        target: Theme
+        property: "ui"
+        value: Math.max(0.8, Math.min(1.4, 1.0 + (Math.min(window.width, window.height) - 720) / 1440))
     }
 
     color: "#1e1e1e"
@@ -183,10 +191,10 @@ Window {
 
             Rectangle {
                 anchors.centerIn: parent
-                width: 400
-                height: 80
+                width: Theme.dp(400)
+                height: Theme.dp(80)
                 color: "#80000000"
-                radius: 8
+                radius: Theme.dp(8)
                 visible: camera.connectionState !== Camera.ConnectedState
 
                 Text {
@@ -203,15 +211,15 @@ Window {
         Row {
             anchors.left: videoOutput.left
             anchors.top: videoOutput.top
-            anchors.margins: 16
-            anchors.leftMargin: 96
-            spacing: 8
+            anchors.margins: Theme.dp(16)
+            anchors.leftMargin: Theme.dp(96)
+            spacing: Theme.dp(8)
             visible: window.recordingUi
 
             Rectangle {
-                width: 14
-                height: 14
-                radius: 7
+                width: Theme.dp(14)
+                height: Theme.dp(14)
+                radius: Theme.dp(7)
                 color: recorder.recorderState === MediaRecorder.PausedState ? Theme.disabled : "red"
                 anchors.verticalCenter: parent.verticalCenter
             }
@@ -234,11 +242,11 @@ Window {
         Rectangle {
             anchors.left: videoOutput.left
             anchors.top: videoOutput.top
-            anchors.margins: 16
-            anchors.leftMargin: 96
-            width: processingText.implicitWidth + 24
-            height: processingText.implicitHeight + 12
-            radius: 6
+            anchors.margins: Theme.dp(16)
+            anchors.leftMargin: Theme.dp(96)
+            width: processingText.implicitWidth + Theme.dp(24)
+            height: processingText.implicitHeight + Theme.dp(12)
+            radius: Theme.dp(6)
             color: Theme.scrim
             visible: videoFixer.busy
 
@@ -253,9 +261,9 @@ Window {
 
         Column {
             anchors.right: parent.right
-            anchors.rightMargin: 16
+            anchors.rightMargin: Theme.dp(16)
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 16
+            spacing: Theme.dp(16)
 
             Item {
                 width: takePhoto_VideoButton.width
@@ -275,8 +283,8 @@ Window {
                 enabled: camera.active && (window.videoMode ? !videoFixer.busy : imageCapture.readyForCapture)
                 visible: !window.recordingUi
 
-                width: 72
-                height: 72
+                width: Theme.dp(72)
+                height: Theme.dp(72)
                 padding: 0
 
                 background: Rectangle {
@@ -290,8 +298,8 @@ Window {
                 contentItem: Item {
                     Rectangle {
                         anchors.centerIn: parent
-                        width: window.videoMode ? 32 : 66
-                        height: window.videoMode ? 32 : 66
+                        width: window.videoMode ? Theme.dp(32) : Theme.dp(66)
+                        height: window.videoMode ? Theme.dp(32) : Theme.dp(66)
                         radius: width / 2
                         color: window.videoMode ? (takePhoto_VideoButton.enabled ? Theme.accentRecord : "#555555") : (takePhoto_VideoButton.enabled ? Theme.foreground : Theme.disabled)
 
@@ -339,7 +347,7 @@ Window {
         RecordingControls {
             visible: window.recordingUi
             anchors.right: parent.right
-            anchors.rightMargin: 16
+            anchors.rightMargin: Theme.dp(16)
             anchors.verticalCenter: parent.verticalCenter
             canSnap: camera.active && imageCapture.readyForCapture
             paused: recorder.recorderState === MediaRecorder.PausedState
@@ -358,8 +366,8 @@ Window {
             id: cameraToggleButton
             anchors.right: parent.right
             anchors.bottom: parent.bottom
-            anchors.rightMargin: 16
-            anchors.bottomMargin: 16
+            anchors.rightMargin: Theme.dp(16)
+            anchors.bottomMargin: Theme.dp(16)
             enabled: !window.recordingUi
             iconSource: camera.active ? "resources/icons/eye-open.svg" : "resources/icons/eye-off.svg"
             onClicked: {
@@ -373,18 +381,18 @@ Window {
 
         AppButton {
             id: menuButton
-            x: 16
-            y: 16
+            x: Theme.dp(16)
+            y: Theme.dp(16)
             enabled: !window.menuOpen
             opacity: 1.0 - window.menuProgress
             visible: opacity > 0
 
             Column {
                 anchors.centerIn: parent
-                spacing: 6
-                Rectangle { width: 28; height: 4; radius: 2; color: Theme.foreground }
-                Rectangle { width: 28; height: 4; radius: 2; color: Theme.foreground }
-                Rectangle { width: 28; height: 4; radius: 2; color: Theme.foreground }
+                spacing: Theme.dp(6)
+                Rectangle { width: Theme.dp(28); height: Theme.dp(4); radius: Theme.dp(2); color: Theme.foreground }
+                Rectangle { width: Theme.dp(28); height: Theme.dp(4); radius: Theme.dp(2); color: Theme.foreground }
+                Rectangle { width: Theme.dp(28); height: Theme.dp(4); radius: Theme.dp(2); color: Theme.foreground }
             }
 
             onClicked: window.menuOpen = true
@@ -393,7 +401,7 @@ Window {
         TimerButton {
             id: timerButton
             anchors.top: parent.top
-            anchors.topMargin: 16
+            anchors.topMargin: Theme.dp(16)
             anchors.horizontalCenter: parent.horizontalCenter
             enabled: !window.recordingUi
             delay: window.timerDelay

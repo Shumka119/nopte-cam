@@ -29,7 +29,7 @@ Rectangle {
     Text {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: 48
+        anchors.bottomMargin: Theme.dp(48)
         text: qsTr("Tap anywhere to cancel")
         color: "#cccccc"
         font.pixelSize: Theme.fontLarge
