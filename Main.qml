@@ -17,6 +17,8 @@ Window {
     property bool videoMode: false
     property bool recordingUi: recorder.recorderState !== MediaRecorder.StoppedState
     property int timerDelay: 0
+    property bool flashEnabled: false
+    property bool photoFlashActive: false
     property int countdownValue: 0
 
     property bool menuOpen: false
@@ -90,7 +92,12 @@ Window {
             if (!videoFixer.busy)
                 window.startRecording()
         } else if (imageCapture.readyForCapture) {
-            window.capturePhoto()
+            if (window.flashEnabled) {
+                window.photoFlashActive = true
+                flashShotTimer.restart()
+            } else {
+                window.capturePhoto()
+            }
         }
     }
 
@@ -115,6 +122,22 @@ Window {
             if (window.countdownValue === 0)
                 window.performCapture()
         }
+    }
+
+    Timer {
+        id: flashShotTimer
+        interval: 350
+        onTriggered: {
+            if (camera.active && imageCapture.readyForCapture)
+                window.capturePhoto()
+            flashEndTimer.restart()
+        }
+    }
+
+    Timer {
+        id: flashEndTimer
+        interval: 250
+        onTriggered: window.photoFlashActive = false
     }
 
     MediaDevices {
@@ -208,6 +231,12 @@ Window {
             }
         }
 
+        FlashOverlay {
+            anchors.fill: parent
+            fullActive: window.photoFlashActive
+            ringActive: window.flashEnabled && window.videoMode && window.recordingUi
+        }
+
         Row {
             anchors.left: videoOutput.left
             anchors.top: videoOutput.top
@@ -280,7 +309,7 @@ Window {
 
             Button {
                 id: takePhoto_VideoButton
-                enabled: camera.active && (window.videoMode ? !videoFixer.busy : imageCapture.readyForCapture)
+                enabled: camera.active && (window.videoMode ? !videoFixer.busy : imageCapture.readyForCapture) && !window.photoFlashActive
                 visible: !window.recordingUi
 
                 width: Theme.dp(72)
@@ -406,6 +435,16 @@ Window {
             enabled: !window.recordingUi
             delay: window.timerDelay
             onDelaySelected: (value) => window.timerDelay = value
+        }
+
+        AppButton {
+            id: flashButton
+            anchors.left: timerButton.right
+            anchors.leftMargin: Theme.dp(16)
+            anchors.verticalCenter: timerButton.verticalCenter
+            fillColor: window.flashEnabled ? Theme.accentOn : Theme.glass
+            iconSource: window.flashEnabled ? "resources/icons/flash.svg" : "resources/icons/flash-off.svg"
+            onClicked: window.flashEnabled = !window.flashEnabled
         }
     }
 

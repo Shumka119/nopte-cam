@@ -28,6 +28,7 @@ qt_add_qml_module(NopteCamApp
         SideMenu.qml
         RecordingControls.qml
         Theme.qml
+        FlashOverlay.qml
     RESOURCES
         resources/icons/image-icon.svg
         resources/icons/video-icon.svg
@@ -37,6 +38,8 @@ qt_add_qml_module(NopteCamApp
         resources/icons/mic-on.svg
         resources/icons/mic-off.svg
         resources/icons/timer-icon.svg
+        resources/icons/flash.svg
+        resources/icons/flash-off.svg
     SOURCES
         src/VideoFixer.h
         src/VideoFixer.cpp

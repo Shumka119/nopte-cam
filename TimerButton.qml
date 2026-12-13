@@ -8,7 +8,7 @@ AppButton {
     signal delaySelected(int value)
 
     width: control.delay > 0 ? timerContent.implicitWidth + Theme.dp(28) : Theme.dp(64)
-    fillColor: control.delay > 0 ? Theme.accentTimer : Theme.glass
+    fillColor: control.delay > 0 ? Theme.accentOn : Theme.glass
 
     Behavior on width { NumberAnimation { duration: Theme.animShort } }
 
