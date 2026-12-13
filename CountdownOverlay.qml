@@ -7,12 +7,20 @@ Rectangle {
     signal cancelRequested()
 
     z: 100
-    color: Theme.scrim
+    color: "transparent"
     visible: root.value > 0
 
     MouseArea {
         anchors.fill: parent
         onClicked: root.cancelRequested()
+    }
+
+    Rectangle {
+        anchors.centerIn: parent
+        width: Math.round(Math.min(root.width, root.height) * 0.45)
+        height: width
+        radius: width / 2
+        color: "#66000000"
     }
 
     Text {
@@ -26,13 +34,22 @@ Rectangle {
         renderType: Text.QtRendering
     }
 
-    Text {
+    Rectangle {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: Theme.dp(48)
-        text: qsTr("Tap anywhere to cancel")
-        color: "#cccccc"
-        font.pixelSize: Theme.fontLarge
+        width: hintText.implicitWidth + Theme.dp(32)
+        height: hintText.implicitHeight + Theme.dp(16)
+        radius: height / 2
+        color: "#66000000"
+
+        Text {
+            id: hintText
+            anchors.centerIn: parent
+            text: qsTr("Tap anywhere to cancel")
+            color: "#cccccc"
+            font.pixelSize: Theme.fontLarge
+        }
     }
 
     NumberAnimation {
