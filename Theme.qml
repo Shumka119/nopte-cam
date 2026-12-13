@@ -14,7 +14,7 @@ QtObject {
     readonly property color foreground: "white"
     readonly property color disabled: "gray"
     readonly property color accentRecord: "#E53935"
-    readonly property color accentOn: "#2f6b3f"
+    readonly property color accentOn: "#802fa04f"
     readonly property color accentMuted: "#6b2a2a"
 
     readonly property int fontTitle: dp(32)
