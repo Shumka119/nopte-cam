@@ -1,16 +1,50 @@
 import QtQuick
-import QtQuick.Controls
 
 Rectangle {
     id: root
 
     property real progress: 0
     property bool recordingUi: false
+    property bool mirrorPreview: false
+    property bool gridEnabled: false
     property var devices
     property var audio
     property var cam
     readonly property bool muted: root.audio ? root.audio.muted : false
+
     signal closeRequested()
+    signal mirrorToggled(bool enabled)
+    signal gridToggled(bool enabled)
+    signal cameraSelected(string deviceId)
+    signal micSelected(string deviceId)
+
+    component SectionCard: Rectangle {
+        id: card
+        property string heading: ""
+        default property alias content: sectionColumn.data
+
+        width: parent.width
+        height: sectionColumn.implicitHeight + Theme.dp(24)
+        radius: Theme.dp(20)
+        color: Theme.section
+        border.width: 2
+        border.color: Theme.divider
+
+        Column {
+            id: sectionColumn
+            anchors.fill: parent
+            anchors.margins: Theme.dp(12)
+            spacing: Theme.dp(12)
+
+            Text {
+                text: card.heading
+                color: Theme.mutedText
+                font.pixelSize: Theme.fontSmall
+                font.bold: true
+                leftPadding: Theme.dp(4)
+            }
+        }
+    }
 
     function deviceIdKey(device) {
         if (!device || !device.id)
@@ -87,7 +121,7 @@ Rectangle {
 
     x: -width * (1 - root.progress)
     visible: root.progress > 0
-    color: "#252525"
+    color: Theme.panel
 
     Rectangle {
         anchors.right: parent.right
@@ -120,6 +154,7 @@ Rectangle {
         AppButton {
             id: closeMenuButton
             fillColor: Theme.surface
+            toolTipText: qsTr("Close settings (Esc)")
 
             Rectangle { anchors.centerIn: parent; width: Theme.dp(28); height: Theme.dp(4); radius: Theme.dp(2); color: Theme.foreground; rotation: 45 }
             Rectangle { anchors.centerIn: parent; width: Theme.dp(28); height: Theme.dp(4); radius: Theme.dp(2); color: Theme.foreground; rotation: -45 }
@@ -128,78 +163,96 @@ Rectangle {
         }
     }
 
-    Rectangle {
-        id: sourcesSection
+    Flickable {
         anchors.top: menuHeader.bottom
+        anchors.bottom: parent.bottom
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.topMargin: Theme.dp(24)
         anchors.leftMargin: Theme.dp(16)
         anchors.rightMargin: Theme.dp(16)
-        height: sourcesColumn.implicitHeight + Theme.dp(24)
-        radius: Theme.dp(20)
-        color: "#2b2b2b"
-        border.width: 2
-        border.color: Theme.divider
+        anchors.bottomMargin: Theme.dp(16)
+        contentWidth: width
+        contentHeight: sectionsColumn.implicitHeight
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
 
         Column {
-            id: sourcesColumn
-            anchors.fill: parent
-            anchors.margins: Theme.dp(12)
-            spacing: Theme.dp(12)
+            id: sectionsColumn
+            width: parent.width
+            spacing: Theme.dp(16)
 
-            Text {
-                text: qsTr("Sources")
-                color: "#aaaaaa"
-                font.pixelSize: Theme.fontSmall
-                font.bold: true
-                leftPadding: Theme.dp(4)
-            }
+            SectionCard {
+                heading: qsTr("Sources")
 
-            Row {
-                id: micRow
-                width: parent.width
-                spacing: Theme.dp(12)
+                Row {
+                    id: micRow
+                    width: parent.width
+                    spacing: Theme.dp(12)
+
+                    SelectorBox {
+                        id: micSelector
+                        width: micRow.width - micToggleButton.width - micRow.spacing
+                        model: root.devices ? root.devices.audioInputs : []
+                        textRole: "description"
+                        enabled: !root.recordingUi && count > 0
+
+                        onActivated: (index) => {
+                            if (!root.devices || !root.audio || index < 0 || index >= root.devices.audioInputs.length)
+                                return
+                            var chosen = root.devices.audioInputs[index]
+                            root.audio.device = chosen
+                            root.micSelected(root.deviceIdKey(chosen))
+                        }
+                    }
+
+                    AppButton {
+                        id: micToggleButton
+                        width: Theme.dp(48)
+                        height: Theme.dp(48)
+                        iconSize: Theme.dp(24)
+                        pressedBorderWidth: 2
+                        enabled: !root.recordingUi
+                        fillColor: root.muted ? Theme.accentMuted : Theme.control
+                        iconSource: root.muted ? "resources/icons/mic-off.svg" : "resources/icons/mic-on.svg"
+                        toolTipText: root.muted ? qsTr("Unmute microphone (M)") : qsTr("Mute microphone (M)")
+                        onClicked: root.audio.muted = !root.audio.muted
+                    }
+                }
 
                 SelectorBox {
-                    id: micSelector
-                    width: micRow.width - micToggleButton.width - micRow.spacing
-                    model: root.devices ? root.devices.audioInputs : []
+                    id: cameraSelector
+                    width: parent.width
+                    model: root.devices ? root.devices.videoInputs : []
                     textRole: "description"
                     enabled: !root.recordingUi && count > 0
 
                     onActivated: (index) => {
-                        if (!root.devices || !root.audio || index < 0 || index >= root.devices.audioInputs.length)
+                        if (!root.devices || !root.cam || index < 0 || index >= root.devices.videoInputs.length)
                             return
-                        root.audio.device = root.devices.audioInputs[index]
+                        var chosen = root.devices.videoInputs[index]
+                        root.cam.cameraDevice = chosen
+                        root.cam.pickBestFormat()
+                        root.cameraSelected(root.deviceIdKey(chosen))
                     }
-                }
-
-                AppButton {
-                    id: micToggleButton
-                    width: Theme.dp(48)
-                    height: Theme.dp(48)
-                    iconSize: Theme.dp(24)
-                    pressedBorderWidth: 2
-                    enabled: !root.recordingUi
-                    fillColor: root.muted ? Theme.accentMuted : Theme.control
-                    iconSource: root.muted ? "resources/icons/mic-off.svg" : "resources/icons/mic-on.svg"
-                    onClicked: root.audio.muted = !root.audio.muted
                 }
             }
 
-            SelectorBox {
-                id: cameraSelector
-                width: parent.width
-                model: root.devices ? root.devices.videoInputs : []
-                textRole: "description"
-                enabled: !root.recordingUi && count > 0
+            SectionCard {
+                heading: qsTr("View")
 
-                onActivated: (index) => {
-                    if (!root.devices || !root.cam || index < 0 || index >= root.devices.videoInputs.length)
-                        return
-                    root.cam.cameraDevice = root.devices.videoInputs[index]
-                    root.cam.pickBestFormat()
+                ToggleRow {
+                    width: parent.width
+                    label: qsTr("Mirror preview")
+                    checked: root.mirrorPreview
+                    onToggled: (enabled) => root.mirrorToggled(enabled)
+                }
+
+                ToggleRow {
+                    width: parent.width
+                    label: qsTr("Composition grid")
+                    checked: root.gridEnabled
+                    onToggled: (enabled) => root.gridToggled(enabled)
                 }
             }
         }

@@ -33,7 +33,7 @@ ComboBox {
             var ctx = getContext("2d")
             ctx.clearRect(0, 0, width, height)
             ctx.scale(width / 14, height / 8)
-            ctx.strokeStyle = "white"
+            ctx.strokeStyle = Theme.foreground
             ctx.lineWidth = 2.5
             ctx.lineCap = "round"
             ctx.lineJoin = "round"

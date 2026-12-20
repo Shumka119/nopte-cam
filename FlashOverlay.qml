@@ -8,6 +8,24 @@ Item {
     property real fullOpacity: 1.0
     readonly property real edgeSize: Math.round(Math.min(width, height) * 0.2)
 
+    function triggerShutter() {
+        shutterAnim.restart()
+    }
+
+    Rectangle {
+        id: shutterRect
+        anchors.fill: parent
+        color: Theme.foreground
+        opacity: 0.0
+        visible: opacity > 0
+    }
+
+    SequentialAnimation {
+        id: shutterAnim
+        NumberAnimation { target: shutterRect; property: "opacity"; from: 0.0; to: 0.55; duration: 40; easing.type: Easing.OutQuad }
+        NumberAnimation { target: shutterRect; property: "opacity"; from: 0.55; to: 0.0; duration: 140; easing.type: Easing.OutQuad }
+    }
+
     component Edge: Rectangle {
         id: edge
         property bool vertical: true

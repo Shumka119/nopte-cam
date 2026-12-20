@@ -8,12 +8,19 @@ Button {
     property real iconSize: Theme.dp(36)
     property color fillColor: Theme.glass
     property int pressedBorderWidth: 3
+    property string toolTipText: ""
     default property alias content: contentHolder.data
 
     width: Theme.dp(64)
     height: Theme.dp(64)
     padding: 0
+    hoverEnabled: true
     opacity: enabled ? 1.0 : 0.5
+
+    AppToolTip {
+        visible: control.hovered && control.toolTipText !== ""
+        text: control.toolTipText
+    }
 
     background: Rectangle {
         anchors.fill: parent

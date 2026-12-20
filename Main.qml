@@ -13,21 +13,27 @@ Window {
     minimumHeight: 480
     visible: true
     title: qsTr("NopteCam")
+    color: Theme.windowBackground
 
     property bool videoMode: false
     property bool recordingUi: recorder.recorderState !== MediaRecorder.StoppedState
     property int timerDelay: 0
     property bool flashEnabled: false
+    property bool mirrorPreview: false
+    property bool gridEnabled: false
     property bool photoFlashActive: false
     property int countdownValue: 0
     property bool closePending: false
     property bool cameraWanted: true
     property string lastCaptureSecond: ""
     property int captureSeq: 0
+    property string lastPhotoUrl: ""
 
     property bool menuOpen: false
     property real menuWidth: Math.min(Theme.dp(320), width * 0.6)
     property real menuProgress: menuOpen ? 1 : 0
+    readonly property int statusLeftMargin: Math.round(Theme.dp(16) + (1.0 - menuProgress) * Theme.dp(80))
+
     Behavior on menuProgress {
         NumberAnimation { duration: Theme.animMenu; easing.type: Easing.InOutCubic }
     }
@@ -38,9 +44,30 @@ Window {
         value: Math.max(0.8, Math.min(1.4, 1.0 + (Math.min(window.width, window.height) - 720) / 1440))
     }
 
-    color: "#1e1e1e"
+    Settings {
+        id: appSettings
+        property int windowWidth: 1280
+        property int windowHeight: 720
+        property alias videoMode: window.videoMode
+        property alias timerDelay: window.timerDelay
+        property alias flashEnabled: window.flashEnabled
+        property alias mirrorPreview: window.mirrorPreview
+        property alias gridEnabled: window.gridEnabled
+        property alias audioMuted: audioInput.muted
+        property string preferredCameraId: ""
+        property string preferredMicId: ""
+    }
+
+    Component.onCompleted: {
+        width = Math.max(minimumWidth, appSettings.windowWidth)
+        height = Math.max(minimumHeight, appSettings.windowHeight)
+    }
 
     onClosing: (close) => {
+        if (window.visibility === Window.Windowed) {
+            appSettings.windowWidth = window.width
+            appSettings.windowHeight = window.height
+        }
         if (window.closePending) {
             if (videoFixer.busy)
                 videoFixer.cancel()
@@ -64,11 +91,13 @@ Window {
         id: videoFixer
         onFinished: (path) => {
             console.log("Video fixed successfully:", path)
+            toastBanner.show(qsTr("Video saved"), false)
             if (window.closePending)
                 Qt.callLater(window.close)
         }
         onFailed: (message) => {
             console.log("Video fix failed:", message)
+            toastBanner.show(message, true)
             if (window.closePending)
                 Qt.callLater(window.close)
         }
@@ -77,20 +106,17 @@ Window {
     function localPath(u) {
         var s = u.toString()
         var prefix = (Qt.platform.os === "windows") ? "file:///" : "file://"
-        if (s.indexOf(prefix) === 0) {
+        if (s.indexOf(prefix) === 0)
             s = s.substring(prefix.length)
-        }
         return decodeURIComponent(s)
     }
 
     function fileUrl(path) {
         var s = localPath(path).replace(/\\/g, "/")
-        if (s === "") {
+        if (s === "")
             return ""
-        }
-        if (Qt.platform.os === "windows" && s.charAt(0) !== "/") {
+        if (Qt.platform.os === "windows" && s.charAt(0) !== "/")
             s = "/" + s
-        }
         return "file://" + s
     }
 
@@ -112,6 +138,32 @@ Window {
         return ts
     }
 
+    function deviceIdKey(device) {
+        if (!device || !device.id)
+            return ""
+        var raw = device.id
+        if (raw instanceof ArrayBuffer) {
+            if (raw.byteLength === 0)
+                return ""
+            var bytes = new Uint8Array(raw)
+            var out = ""
+            for (var i = 0; i < bytes.length; i++)
+                out += (bytes[i] < 16 ? "0" : "") + bytes[i].toString(16)
+            return out
+        }
+        return String(raw)
+    }
+
+    function findDeviceById(devicesList, targetId) {
+        if (!targetId || targetId === "")
+            return null
+        for (var i = 0; i < devicesList.length; i++) {
+            if (window.deviceIdKey(devicesList[i]) === targetId)
+                return devicesList[i]
+        }
+        return null
+    }
+
     function capturePhoto() {
         var picturesDir = StandardPaths.writableLocation(StandardPaths.PicturesLocation)
         var filePath = localPath(picturesDir) + "/NopteCam_" + makeTimestamp() + ".jpg"
@@ -127,8 +179,15 @@ Window {
         recorder.record()
     }
 
+    function togglePauseRecording() {
+        if (recorder.recorderState === MediaRecorder.RecordingState)
+            recorder.pause()
+        else if (recorder.recorderState === MediaRecorder.PausedState)
+            recorder.record()
+    }
+
     function performCapture() {
-        if (!camera.active || window.closePending)
+        if (!camera.active || window.closePending || window.photoFlashActive)
             return
         if (window.videoMode) {
             if (!videoFixer.busy)
@@ -144,6 +203,12 @@ Window {
     }
 
     function requestCapture() {
+        if (!camera.active || window.closePending || window.photoFlashActive)
+            return
+        if (window.videoMode && videoFixer.busy)
+            return
+        if (!window.videoMode && !imageCapture.readyForCapture)
+            return
         if (window.timerDelay > 0)
             window.countdownValue = window.timerDelay
         else
@@ -152,6 +217,87 @@ Window {
 
     function cancelCountdown() {
         window.countdownValue = 0
+    }
+
+    Shortcut {
+        sequences: ["Space", "Return"]
+        enabled: !window.menuOpen && window.countdownValue === 0 && !window.closePending
+        autoRepeat: false
+        onActivated: {
+            if (window.recordingUi)
+                recorder.stop()
+            else
+                window.requestCapture()
+        }
+    }
+
+    Shortcut {
+        sequence: "Escape"
+        autoRepeat: false
+        onActivated: {
+            if (window.countdownValue > 0)
+                window.cancelCountdown()
+            else if (window.menuOpen)
+                window.menuOpen = false
+            else if (window.visibility === Window.FullScreen)
+                window.showNormal()
+        }
+    }
+
+    Shortcut {
+        sequence: "P"
+        enabled: window.recordingUi && !window.menuOpen
+        autoRepeat: false
+        onActivated: window.togglePauseRecording()
+    }
+
+    Shortcut {
+        sequence: "M"
+        enabled: !window.recordingUi
+        autoRepeat: false
+        onActivated: {
+            audioInput.muted = !audioInput.muted
+            toastBanner.show(audioInput.muted ? qsTr("Microphone muted") : qsTr("Microphone unmuted"), false)
+        }
+    }
+
+    Shortcut {
+        sequence: "F"
+        enabled: !window.menuOpen
+        autoRepeat: false
+        onActivated: window.flashEnabled = !window.flashEnabled
+    }
+
+    Shortcut {
+        sequence: "V"
+        enabled: !window.recordingUi && !window.menuOpen && window.countdownValue === 0
+        autoRepeat: false
+        onActivated: window.videoMode = !window.videoMode
+    }
+
+    Shortcut {
+        sequence: "G"
+        enabled: !window.menuOpen
+        autoRepeat: false
+        onActivated: window.gridEnabled = !window.gridEnabled
+    }
+
+    Shortcut {
+        sequence: "H"
+        enabled: !window.menuOpen
+        autoRepeat: false
+        onActivated: window.mirrorPreview = !window.mirrorPreview
+    }
+
+    Shortcut {
+        sequence: "F11"
+        autoRepeat: false
+        onActivated: {
+            if (window.visibility === Window.FullScreen)
+                window.showNormal()
+            else
+                window.showFullScreen()
+        }
     }
 
     Timer {
@@ -182,38 +328,14 @@ Window {
         onTriggered: window.photoFlashActive = false
     }
 
-    function deviceIdKey(device) {
-        if (!device || !device.id)
-            return ""
-        var raw = device.id
-        if (raw instanceof ArrayBuffer) {
-            if (raw.byteLength === 0)
-                return ""
-            var bytes = new Uint8Array(raw)
-            var out = ""
-            for (var i = 0; i < bytes.length; i++)
-                out += (bytes[i] < 16 ? "0" : "") + bytes[i].toString(16)
-            return out
-        }
-        return String(raw)
-    }
-
     MediaDevices {
         id: mediaDevices
         onVideoInputsChanged: {
             var inputs = mediaDevices.videoInputs
             var currentId = window.deviceIdKey(camera.cameraDevice)
-            var found = false
-            if (currentId !== "") {
-                for (var i = 0; i < inputs.length; i++) {
-                    if (window.deviceIdKey(inputs[i]) === currentId) {
-                        found = true
-                        break
-                    }
-                }
-            }
-            if (!found) {
-                camera.cameraDevice = mediaDevices.defaultVideoInput
+            if (window.findDeviceById(inputs, currentId) === null) {
+                var preferred = window.findDeviceById(inputs, appSettings.preferredCameraId)
+                camera.cameraDevice = preferred !== null ? preferred : mediaDevices.defaultVideoInput
                 camera.pickBestFormat()
                 if (window.cameraWanted && window.deviceIdKey(camera.cameraDevice) !== "")
                     camera.start()
@@ -222,17 +344,9 @@ Window {
         onAudioInputsChanged: {
             var inputs = mediaDevices.audioInputs
             var currentId = window.deviceIdKey(audioInput.device)
-            var found = false
-            if (currentId !== "") {
-                for (var i = 0; i < inputs.length; i++) {
-                    if (window.deviceIdKey(inputs[i]) === currentId) {
-                        found = true
-                        break
-                    }
-                }
-            }
-            if (!found) {
-                audioInput.device = mediaDevices.defaultAudioInput
+            if (window.findDeviceById(inputs, currentId) === null) {
+                var preferred = window.findDeviceById(inputs, appSettings.preferredMicId)
+                audioInput.device = preferred !== null ? preferred : mediaDevices.defaultAudioInput
             }
         }
     }
@@ -263,6 +377,9 @@ Window {
             }
 
             Component.onCompleted: {
+                var preferred = window.findDeviceById(mediaDevices.videoInputs, appSettings.preferredCameraId)
+                if (preferred !== null)
+                    cameraDevice = preferred
                 pickBestFormat()
                 if (window.deviceIdKey(cameraDevice) !== "")
                     active = true
@@ -270,8 +387,18 @@ Window {
         }
         imageCapture: ImageCapture {
             id: imageCapture
+            onImageCaptured: {
+                if (!window.flashEnabled)
+                    flashOverlay.triggerShutter()
+            }
             onImageSaved: (requestId, fileName) => {
                 console.log(fileName)
+                window.lastPhotoUrl = window.fileUrl(fileName)
+                toastBanner.show(qsTr("Photo saved"), false)
+            }
+            onErrorOccurred: (requestId, error, message) => {
+                console.log("Capture error:", message)
+                toastBanner.show(message, true)
             }
         }
         recorder: MediaRecorder {
@@ -287,6 +414,7 @@ Window {
             onErrorOccurred: (error, errorString) => {
                 console.log("Recorder error:", errorString)
                 recorder.recorderFailed = true
+                toastBanner.show(errorString, true)
                 if (window.closePending && !videoFixer.busy)
                     Qt.callLater(window.close)
             }
@@ -308,6 +436,11 @@ Window {
         }
         audioInput: AudioInput {
             id: audioInput
+            Component.onCompleted: {
+                var preferred = window.findDeviceById(mediaDevices.audioInputs, appSettings.preferredMicId)
+                if (preferred !== null)
+                    device = preferred
+            }
         }
         videoOutput: videoOutput
     }
@@ -323,37 +456,49 @@ Window {
             id: videoOutput
             anchors.fill: parent
             fillMode: VideoOutput.PreserveAspectFit
+            transform: Scale {
+                origin.x: videoOutput.width / 2
+                xScale: window.mirrorPreview ? -1 : 1
+            }
+        }
 
-            Rectangle {
+        GridOverlay {
+            anchors.fill: videoOutput
+            frameRect: videoOutput.contentRect
+            visible: window.gridEnabled && camera.active
+        }
+
+        Rectangle {
+            anchors.centerIn: parent
+            width: Theme.dp(400)
+            height: Theme.dp(80)
+            color: Theme.scrimMedium
+            radius: Theme.dp(8)
+            visible: camera.errorString !== "" || mediaDevices.videoInputs.length === 0
+
+            Text {
                 anchors.centerIn: parent
-                width: Theme.dp(400)
-                height: Theme.dp(80)
-                color: "#80000000"
-                radius: Theme.dp(8)
-                visible: camera.errorString !== "" || mediaDevices.videoInputs.length === 0
-
-                Text {
-                    anchors.centerIn: parent
-                    text: camera.errorString !== "" ? camera.errorString : qsTr("No camera found")
-                    color: Theme.foreground
-                    font.pixelSize: Theme.fontSmall
-                    horizontalAlignment: Text.AlignHCenter
-                    wrapMode: Text.WordWrap
-                }
+                width: parent.width - Theme.dp(24)
+                text: camera.errorString !== "" ? camera.errorString : qsTr("No camera found")
+                color: Theme.foreground
+                font.pixelSize: Theme.fontSmall
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
             }
         }
 
         FlashOverlay {
+            id: flashOverlay
             anchors.fill: parent
             fullActive: window.photoFlashActive
             ringActive: window.flashEnabled && window.videoMode && window.recordingUi
         }
 
         Row {
-            anchors.left: videoOutput.left
-            anchors.top: videoOutput.top
-            anchors.margins: Theme.dp(16)
-            anchors.leftMargin: Theme.dp(96)
+            anchors.left: parent.left
+            anchors.top: parent.top
+            anchors.topMargin: Theme.dp(16)
+            anchors.leftMargin: window.statusLeftMargin
             spacing: Theme.dp(8)
             visible: window.recordingUi
 
@@ -361,7 +506,7 @@ Window {
                 width: Theme.dp(14)
                 height: Theme.dp(14)
                 radius: Theme.dp(7)
-                color: recorder.recorderState === MediaRecorder.PausedState ? Theme.disabled : "red"
+                color: recorder.recorderState === MediaRecorder.PausedState ? Theme.disabled : Theme.accentRecord
                 anchors.verticalCenter: parent.verticalCenter
             }
 
@@ -381,10 +526,10 @@ Window {
         }
 
         Rectangle {
-            anchors.left: videoOutput.left
-            anchors.top: videoOutput.top
-            anchors.margins: Theme.dp(16)
-            anchors.leftMargin: Theme.dp(96)
+            anchors.left: parent.left
+            anchors.top: parent.top
+            anchors.topMargin: Theme.dp(16)
+            anchors.leftMargin: window.statusLeftMargin
             width: processingText.implicitWidth + Theme.dp(24)
             height: processingText.implicitHeight + Theme.dp(12)
             radius: Theme.dp(6)
@@ -415,6 +560,7 @@ Window {
                     id: video_photoButton
                     anchors.horizontalCenter: parent.horizontalCenter
                     iconSource: window.videoMode ? "resources/icons/camera-icon.svg" : "resources/icons/video-icon.svg"
+                    toolTipText: window.videoMode ? qsTr("Switch to photo (V)") : qsTr("Switch to video (V)")
                     onClicked: window.videoMode = !window.videoMode
                 }
             }
@@ -423,10 +569,16 @@ Window {
                 id: takePhoto_VideoButton
                 enabled: camera.active && (window.videoMode ? !videoFixer.busy : imageCapture.readyForCapture) && !window.photoFlashActive && !window.closePending
                 visible: !window.recordingUi
+                hoverEnabled: true
 
                 width: Theme.dp(72)
                 height: Theme.dp(72)
                 padding: 0
+
+                AppToolTip {
+                    visible: takePhoto_VideoButton.hovered
+                    text: window.videoMode ? qsTr("Start recording (Space)") : qsTr("Take photo (Space)")
+                }
 
                 background: Rectangle {
                     anchors.fill: parent
@@ -442,7 +594,7 @@ Window {
                         width: window.videoMode ? Theme.dp(32) : Theme.dp(66)
                         height: window.videoMode ? Theme.dp(32) : Theme.dp(66)
                         radius: width / 2
-                        color: window.videoMode ? (takePhoto_VideoButton.enabled ? Theme.accentRecord : "#555555") : (takePhoto_VideoButton.enabled ? Theme.foreground : Theme.disabled)
+                        color: window.videoMode ? (takePhoto_VideoButton.enabled ? Theme.accentRecord : Theme.recordDisabled) : (takePhoto_VideoButton.enabled ? Theme.foreground : Theme.disabled)
 
                         scale: takePhoto_VideoButton.pressed ? 0.8 : 1.0
 
@@ -471,15 +623,50 @@ Window {
                 AppButton {
                     id: galleryButton
                     anchors.horizontalCenter: parent.horizontalCenter
-                    iconSource: "resources/icons/image-icon.svg"
+                    iconSource: window.lastPhotoUrl === "" ? "resources/icons/image-icon.svg" : ""
+                    toolTipText: window.videoMode ? qsTr("Open Videos folder") : qsTr("Open Pictures folder")
+
+                    Item {
+                        anchors.fill: parent
+                        anchors.margins: Theme.dp(4)
+                        visible: window.lastPhotoUrl !== ""
+
+                        Image {
+                            id: lastPhotoImage
+                            anchors.fill: parent
+                            source: window.lastPhotoUrl
+                            fillMode: Image.PreserveAspectCrop
+                            sourceSize.width: Theme.dp(128)
+                            sourceSize.height: Theme.dp(128)
+                            visible: false
+                            layer.enabled: true
+                        }
+
+                        Rectangle {
+                            id: lastPhotoMask
+                            anchors.fill: parent
+                            radius: width / 2
+                            visible: false
+                            layer.enabled: true
+                        }
+
+                        MultiEffect {
+                            anchors.fill: parent
+                            source: lastPhotoImage
+                            maskEnabled: true
+                            maskSource: lastPhotoMask
+                        }
+                    }
+
                     onClicked: {
                         var dir = window.videoMode ? StandardPaths.MoviesLocation : StandardPaths.PicturesLocation
                         var url = window.fileUrl(StandardPaths.writableLocation(dir))
                         if (url === "")
                             return
-
-                        if (!Qt.openUrlExternally(url))
+                        if (!Qt.openUrlExternally(url)) {
                             console.warn("Failed to open gallery folder:", url)
+                            toastBanner.show(qsTr("Could not open folder"), true)
+                        }
                     }
                 }
             }
@@ -493,13 +680,7 @@ Window {
             canSnap: camera.active && imageCapture.readyForCapture
             paused: recorder.recorderState === MediaRecorder.PausedState
             onSnapClicked: window.capturePhoto()
-            onPauseClicked: {
-                if (recorder.recorderState === MediaRecorder.RecordingState) {
-                    recorder.pause()
-                } else if (recorder.recorderState === MediaRecorder.PausedState) {
-                    recorder.record()
-                }
-            }
+            onPauseClicked: window.togglePauseRecording()
             onStopClicked: recorder.stop()
         }
 
@@ -511,6 +692,7 @@ Window {
             anchors.bottomMargin: Theme.dp(16)
             enabled: !window.recordingUi
             iconSource: camera.active ? "resources/icons/eye-open.svg" : "resources/icons/eye-off.svg"
+            toolTipText: camera.active ? qsTr("Turn camera off") : qsTr("Turn camera on")
             onClicked: {
                 if (camera.active) {
                     window.cameraWanted = false
@@ -529,6 +711,7 @@ Window {
             enabled: !window.menuOpen
             opacity: 1.0 - window.menuProgress
             visible: opacity > 0
+            toolTipText: qsTr("Settings")
 
             Column {
                 anchors.centerIn: parent
@@ -541,24 +724,34 @@ Window {
             onClicked: window.menuOpen = true
         }
 
-        TimerButton {
-            id: timerButton
+        Row {
             anchors.top: parent.top
             anchors.topMargin: Theme.dp(16)
             anchors.horizontalCenter: parent.horizontalCenter
-            enabled: !window.recordingUi
-            delay: window.timerDelay
-            onDelaySelected: (value) => window.timerDelay = value
+            spacing: Theme.dp(16)
+
+            TimerButton {
+                id: timerButton
+                enabled: !window.recordingUi
+                delay: window.timerDelay
+                toolTipText: qsTr("Self-timer")
+                onDelaySelected: (value) => window.timerDelay = value
+            }
+
+            AppButton {
+                id: flashButton
+                fillColor: window.flashEnabled ? Theme.accentOn : Theme.glass
+                iconSource: window.flashEnabled ? "resources/icons/flash.svg" : "resources/icons/flash-off.svg"
+                toolTipText: window.flashEnabled ? qsTr("Disable screen flash (F)") : qsTr("Enable screen flash (F)")
+                onClicked: window.flashEnabled = !window.flashEnabled
+            }
         }
 
-        AppButton {
-            id: flashButton
-            anchors.left: timerButton.right
-            anchors.leftMargin: Theme.dp(16)
-            anchors.verticalCenter: timerButton.verticalCenter
-            fillColor: window.flashEnabled ? Theme.accentOn : Theme.glass
-            iconSource: window.flashEnabled ? "resources/icons/flash.svg" : "resources/icons/flash-off.svg"
-            onClicked: window.flashEnabled = !window.flashEnabled
+        ToastBanner {
+            id: toastBanner
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: Theme.dp(24)
         }
     }
 
@@ -568,10 +761,16 @@ Window {
         height: parent.height
         progress: window.menuProgress
         recordingUi: window.recordingUi
+        mirrorPreview: window.mirrorPreview
+        gridEnabled: window.gridEnabled
         devices: mediaDevices
         audio: audioInput
         cam: camera
         onCloseRequested: window.menuOpen = false
+        onMirrorToggled: (enabled) => window.mirrorPreview = enabled
+        onGridToggled: (enabled) => window.gridEnabled = enabled
+        onCameraSelected: (deviceId) => appSettings.preferredCameraId = deviceId
+        onMicSelected: (deviceId) => appSettings.preferredMicId = deviceId
     }
 
     CountdownOverlay {

@@ -1,4 +1,5 @@
 #include <QGuiApplication>
+#include <QIcon>
 #include <QQmlApplicationEngine>
 #include <QQuickStyle>
 
@@ -6,6 +7,9 @@ using namespace Qt::StringLiterals;
 
 int main(int argc, char *argv[]) {
     QGuiApplication app(argc, argv);
+    QCoreApplication::setOrganizationName(u"NopteCam"_s);
+    QCoreApplication::setApplicationName(u"NopteCam"_s);
+    app.setWindowIcon(QIcon(u":/NopteCam/resources/icons/app-icon.svg"_s));
 
     QQuickStyle::setStyle(u"Basic"_s);
 

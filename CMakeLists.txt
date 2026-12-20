@@ -22,6 +22,7 @@ qt_add_qml_module(NopteCamApp
     QML_FILES
         Main.qml
         AppButton.qml
+        AppToolTip.qml
         SelectorBox.qml
         TimerButton.qml
         CountdownOverlay.qml
@@ -29,7 +30,11 @@ qt_add_qml_module(NopteCamApp
         RecordingControls.qml
         Theme.qml
         FlashOverlay.qml
+        ToastBanner.qml
+        GridOverlay.qml
+        ToggleRow.qml
     RESOURCES
+        resources/icons/app-icon.svg
         resources/icons/image-icon.svg
         resources/icons/video-icon.svg
         resources/icons/camera-icon.svg

@@ -20,7 +20,7 @@ Rectangle {
         width: Math.round(Math.min(root.width, root.height) * 0.45)
         height: width
         radius: width / 2
-        color: "#66000000"
+        color: Theme.scrimSoft
     }
 
     Text {
@@ -41,13 +41,13 @@ Rectangle {
         width: hintText.implicitWidth + Theme.dp(32)
         height: hintText.implicitHeight + Theme.dp(16)
         radius: height / 2
-        color: "#66000000"
+        color: Theme.scrimSoft
 
         Text {
             id: hintText
             anchors.centerIn: parent
-            text: qsTr("Tap anywhere to cancel")
-            color: "#cccccc"
+            text: qsTr("Click anywhere or press Esc to cancel")
+            color: Theme.hintText
             font.pixelSize: Theme.fontLarge
         }
     }

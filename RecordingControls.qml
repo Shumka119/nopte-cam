@@ -17,8 +17,14 @@ Column {
         width: Theme.dp(64)
         height: Theme.dp(64)
         padding: 0
+        hoverEnabled: true
         enabled: root.canSnap
         anchors.horizontalCenter: parent.horizontalCenter
+
+        AppToolTip {
+            visible: snapDuringRecordButton.hovered
+            text: qsTr("Take photo")
+        }
 
         background: Rectangle {
             radius: width / 2
@@ -56,8 +62,14 @@ Column {
             width: Theme.dp(64)
             height: Theme.dp(64)
             padding: 0
+            hoverEnabled: true
             anchors.top: parent.top
             anchors.horizontalCenter: parent.horizontalCenter
+
+            AppToolTip {
+                visible: pauseButton.hovered
+                text: root.paused ? qsTr("Resume recording (P)") : qsTr("Pause recording (P)")
+            }
 
             background: Item {}
             contentItem: Item {
@@ -78,8 +90,8 @@ Column {
                         var ctx = getContext("2d")
                         ctx.clearRect(0, 0, width, height)
                         ctx.scale(width / 28, height / 28)
-                        ctx.fillStyle = "white"
-                        ctx.strokeStyle = "white"
+                        ctx.fillStyle = Theme.foreground
+                        ctx.strokeStyle = Theme.foreground
                         ctx.lineWidth = 6
                         ctx.lineJoin = "round"
                         ctx.beginPath()
@@ -105,8 +117,14 @@ Column {
             width: Theme.dp(64)
             height: Theme.dp(64)
             padding: 0
+            hoverEnabled: true
             anchors.bottom: parent.bottom
             anchors.horizontalCenter: parent.horizontalCenter
+
+            AppToolTip {
+                visible: stopButton.hovered
+                text: qsTr("Stop recording (Space)")
+            }
 
             background: Item {}
             contentItem: Item {
