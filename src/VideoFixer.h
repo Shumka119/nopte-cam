@@ -1,8 +1,11 @@
 #pragma once
 
 #include <QObject>
+#include <QPointer>
 #include <QUrl>
 #include <QtQml/qqmlregistration.h>
+
+class QProcess;
 
 class VideoFixer : public QObject {
     Q_OBJECT
@@ -12,10 +15,12 @@ class VideoFixer : public QObject {
 
 public:
     explicit VideoFixer(QObject *parent = nullptr);
+    ~VideoFixer() override;
 
     bool isBusy() const;
 
     Q_INVOKABLE void fix(const QUrl &fileUrl);
+    Q_INVOKABLE void cancel();
 
 signals:
     void busyChanged();
@@ -24,5 +29,9 @@ signals:
 
 private:
     bool m_busy = false;
+    QPointer<QProcess> m_activeProcess;
+    QString m_tempPath;
+
     void setBusy(bool busy);
+    void stopActiveProcess();
 };

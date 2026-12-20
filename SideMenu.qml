@@ -12,6 +12,79 @@ Rectangle {
     readonly property bool muted: root.audio ? root.audio.muted : false
     signal closeRequested()
 
+    function deviceIdKey(device) {
+        if (!device || !device.id)
+            return ""
+        var raw = device.id
+        if (raw instanceof ArrayBuffer) {
+            if (raw.byteLength === 0)
+                return ""
+            var bytes = new Uint8Array(raw)
+            var out = ""
+            for (var i = 0; i < bytes.length; i++)
+                out += (bytes[i] < 16 ? "0" : "") + bytes[i].toString(16)
+            return out
+        }
+        return String(raw)
+    }
+
+    function syncMicIndex() {
+        if (!root.devices || !root.audio)
+            return
+        var inputs = root.devices.audioInputs
+        var targetId = root.deviceIdKey(root.audio.device)
+        if (targetId === "")
+            targetId = root.deviceIdKey(root.devices.defaultAudioInput)
+        var idx = -1
+        if (targetId !== "") {
+            for (var i = 0; i < inputs.length; i++) {
+                if (root.deviceIdKey(inputs[i]) === targetId) {
+                    idx = i
+                    break
+                }
+            }
+        }
+        micSelector.currentIndex = idx
+    }
+
+    function syncCameraIndex() {
+        if (!root.devices || !root.cam)
+            return
+        var inputs = root.devices.videoInputs
+        var targetId = root.deviceIdKey(root.cam.cameraDevice)
+        var idx = -1
+        if (targetId !== "") {
+            for (var i = 0; i < inputs.length; i++) {
+                if (root.deviceIdKey(inputs[i]) === targetId) {
+                    idx = i
+                    break
+                }
+            }
+        }
+        cameraSelector.currentIndex = idx
+    }
+
+    Connections {
+        target: root.devices
+        function onAudioInputsChanged() { Qt.callLater(root.syncMicIndex) }
+        function onVideoInputsChanged() { Qt.callLater(root.syncCameraIndex) }
+    }
+
+    Connections {
+        target: root.audio
+        function onDeviceChanged() { Qt.callLater(root.syncMicIndex) }
+    }
+
+    Connections {
+        target: root.cam
+        function onCameraDeviceChanged() { Qt.callLater(root.syncCameraIndex) }
+    }
+
+    Component.onCompleted: {
+        syncMicIndex()
+        syncCameraIndex()
+    }
+
     x: -width * (1 - root.progress)
     visible: root.progress > 0
     color: "#252525"
@@ -93,21 +166,12 @@ Rectangle {
                     width: micRow.width - micToggleButton.width - micRow.spacing
                     model: root.devices ? root.devices.audioInputs : []
                     textRole: "description"
-                    enabled: !root.recordingUi
+                    enabled: !root.recordingUi && count > 0
 
                     onActivated: (index) => {
-                        root.audio.device = root.devices.audioInputs[index]
-                    }
-
-                    Component.onCompleted: {
-                        if (!root.devices)
+                        if (!root.devices || !root.audio || index < 0 || index >= root.devices.audioInputs.length)
                             return
-                        for (var i = 0; i < root.devices.audioInputs.length; i++) {
-                            if (root.devices.audioInputs[i].id === root.devices.defaultAudioInput.id) {
-                                currentIndex = i
-                                break
-                            }
-                        }
+                        root.audio.device = root.devices.audioInputs[index]
                     }
                 }
 
@@ -129,22 +193,13 @@ Rectangle {
                 width: parent.width
                 model: root.devices ? root.devices.videoInputs : []
                 textRole: "description"
-                enabled: !root.recordingUi
+                enabled: !root.recordingUi && count > 0
 
                 onActivated: (index) => {
+                    if (!root.devices || !root.cam || index < 0 || index >= root.devices.videoInputs.length)
+                        return
                     root.cam.cameraDevice = root.devices.videoInputs[index]
                     root.cam.pickBestFormat()
-                }
-
-                Component.onCompleted: {
-                    if (!root.devices || !root.cam)
-                        return
-                    for (var i = 0; i < root.devices.videoInputs.length; i++) {
-                        if (root.devices.videoInputs[i].id === root.cam.cameraDevice.id) {
-                            currentIndex = i
-                            break
-                        }
-                    }
                 }
             }
         }

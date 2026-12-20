@@ -8,6 +8,10 @@
 
 VideoFixer::VideoFixer(QObject *parent) : QObject(parent) {}
 
+VideoFixer::~VideoFixer() {
+    stopActiveProcess();
+}
+
 bool VideoFixer::isBusy() const {
     return m_busy;
 }
@@ -17,6 +21,37 @@ void VideoFixer::setBusy(bool busy) {
         m_busy = busy;
         emit busyChanged();
     }
+}
+
+void VideoFixer::stopActiveProcess() {
+    if (m_activeProcess) {
+        QProcess *proc = m_activeProcess;
+        m_activeProcess = nullptr;
+        proc->disconnect(this);
+        if (proc->state() != QProcess::NotRunning) {
+            proc->terminate();
+            if (!proc->waitForFinished(1500)) {
+                proc->kill();
+                proc->waitForFinished(1000);
+            }
+        }
+        proc->deleteLater();
+    }
+
+    if (!m_tempPath.isEmpty()) {
+        if (QFile::exists(m_tempPath)) {
+            QFile::remove(m_tempPath);
+        }
+        m_tempPath.clear();
+    }
+}
+
+void VideoFixer::cancel() {
+    if (!m_busy) {
+        return;
+    }
+    stopActiveProcess();
+    setBusy(false);
 }
 
 void VideoFixer::fix(const QUrl &fileUrl) {
@@ -41,6 +76,7 @@ void VideoFixer::fix(const QUrl &fileUrl) {
     setBusy(true);
 
     QString tempPath = localPath + ".fixed.mp4";
+    m_tempPath = tempPath;
 
     if (QFile::exists(tempPath)) {
         QFile::remove(tempPath);
@@ -48,6 +84,7 @@ void VideoFixer::fix(const QUrl &fileUrl) {
 
     auto runFfmpeg = [this, ffmpegPath, localPath, tempPath](bool copyVideo) {
         QProcess *process = new QProcess(this);
+        m_activeProcess = process;
 
         QStringList args;
         args << "-y" << "-i" << localPath;
@@ -57,23 +94,46 @@ void VideoFixer::fix(const QUrl &fileUrl) {
             args << "-c:v" << "libx264" << "-pix_fmt" << "yuv420p"
                  << "-crf" << "20" << "-preset" << "veryfast";
         }
-        args << "-c:a" << "aac" << tempPath;
+        args << "-c:a" << "aac" << "-movflags" << "+faststart" << tempPath;
 
         connect(process, &QProcess::finished, this, [this, process, localPath, tempPath](int exitCode, QProcess::ExitStatus exitStatus) {
+            if (m_activeProcess == process) {
+                m_activeProcess = nullptr;
+            }
+            m_tempPath.clear();
             process->deleteLater();
             setBusy(false);
 
             if (exitStatus == QProcess::NormalExit && exitCode == 0) {
-                if (QFile::exists(localPath)) {
-                    QFile::remove(localPath);
+                const QString backupPath = localPath + ".bak";
+                if (QFile::exists(backupPath)) {
+                    QFile::remove(backupPath);
                 }
+
+                bool backedUp = false;
+                if (QFile::exists(localPath)) {
+                    if (!QFile::rename(localPath, backupPath)) {
+                        QFile::remove(tempPath);
+                        emit failed("Failed to replace original video file");
+                        return;
+                    }
+                    backedUp = true;
+                }
+
                 if (QFile::rename(tempPath, localPath)) {
+                    if (backedUp) {
+                        QFile::remove(backupPath);
+                    }
                     emit finished(localPath);
                 } else {
+                    if (backedUp) {
+                        QFile::rename(backupPath, localPath);
+                    }
+                    QFile::remove(tempPath);
                     emit failed("Failed to rename fixed temporary file");
                 }
             } else {
-                QString errorOutput = process->readAllStandardError();
+                QString errorOutput = QString::fromUtf8(process->readAllStandardError());
                 if (errorOutput.isEmpty()) {
                     errorOutput = QString("ffmpeg exited with code %1").arg(exitCode);
                 }
@@ -81,6 +141,21 @@ void VideoFixer::fix(const QUrl &fileUrl) {
                     QFile::remove(tempPath);
                 }
                 emit failed(errorOutput);
+            }
+        });
+
+        connect(process, &QProcess::errorOccurred, this, [this, process, tempPath](QProcess::ProcessError error) {
+            if (error == QProcess::FailedToStart) {
+                if (m_activeProcess == process) {
+                    m_activeProcess = nullptr;
+                }
+                m_tempPath.clear();
+                process->deleteLater();
+                if (QFile::exists(tempPath)) {
+                    QFile::remove(tempPath);
+                }
+                setBusy(false);
+                emit failed("Failed to start ffmpeg, original file kept");
             }
         });
 
@@ -94,13 +169,17 @@ void VideoFixer::fix(const QUrl &fileUrl) {
     }
 
     QProcess *probe = new QProcess(this);
+    m_activeProcess = probe;
 
     QStringList probeArgs;
     probeArgs << "-v" << "error" << "-select_streams" << "v:0"
               << "-show_entries" << "stream=codec_name,pix_fmt"
               << "-of" << "default=nw=1" << localPath;
 
-    connect(probe, &QProcess::finished, this, [probe, runFfmpeg](int exitCode, QProcess::ExitStatus exitStatus) {
+    connect(probe, &QProcess::finished, this, [this, probe, runFfmpeg](int exitCode, QProcess::ExitStatus exitStatus) {
+        if (m_activeProcess == probe) {
+            m_activeProcess = nullptr;
+        }
         probe->deleteLater();
 
         bool copyVideo = true;
@@ -136,8 +215,11 @@ void VideoFixer::fix(const QUrl &fileUrl) {
         runFfmpeg(copyVideo);
     });
 
-    connect(probe, &QProcess::errorOccurred, this, [probe, runFfmpeg](QProcess::ProcessError error) {
+    connect(probe, &QProcess::errorOccurred, this, [this, probe, runFfmpeg](QProcess::ProcessError error) {
         if (error == QProcess::FailedToStart) {
+            if (m_activeProcess == probe) {
+                m_activeProcess = nullptr;
+            }
             probe->deleteLater();
             qWarning() << "ffprobe failed to start, copying video track";
             runFfmpeg(true);

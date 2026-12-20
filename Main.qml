@@ -20,6 +20,10 @@ Window {
     property bool flashEnabled: false
     property bool photoFlashActive: false
     property int countdownValue: 0
+    property bool closePending: false
+    property bool cameraWanted: true
+    property string lastCaptureSecond: ""
+    property int captureSeq: 0
 
     property bool menuOpen: false
     property real menuWidth: Math.min(Theme.dp(320), width * 0.6)
@@ -36,10 +40,38 @@ Window {
 
     color: "#1e1e1e"
 
+    onClosing: (close) => {
+        if (window.closePending) {
+            if (videoFixer.busy)
+                videoFixer.cancel()
+            close.accepted = true
+            return
+        }
+        if (window.recordingUi) {
+            window.closePending = true
+            close.accepted = false
+            recorder.stop()
+            return
+        }
+        if (videoFixer.busy) {
+            window.closePending = true
+            close.accepted = false
+            return
+        }
+    }
+
     VideoFixer {
         id: videoFixer
-        onFinished: (path) => console.log("Video fixed successfully:", path)
-        onFailed: (message) => console.log("Video fix failed:", message)
+        onFinished: (path) => {
+            console.log("Video fixed successfully:", path)
+            if (window.closePending)
+                Qt.callLater(window.close)
+        }
+        onFailed: (message) => {
+            console.log("Video fix failed:", message)
+            if (window.closePending)
+                Qt.callLater(window.close)
+        }
     }
 
     function localPath(u) {
@@ -62,31 +94,41 @@ Window {
         return "file://" + s
     }
 
-    function capturePhoto() {
+    function makeTimestamp() {
         var d = new Date()
         var pad = function(n) { return n < 10 ? "0" + n : String(n) }
-        var timestamp = d.getFullYear() +
-                        pad(d.getMonth() + 1) +
-                        pad(d.getDate()) + "_" +
-                        pad(d.getHours()) +
-                        pad(d.getMinutes()) +
-                        pad(d.getSeconds())
+        var ts = d.getFullYear() +
+                 pad(d.getMonth() + 1) +
+                 pad(d.getDate()) + "_" +
+                 pad(d.getHours()) +
+                 pad(d.getMinutes()) +
+                 pad(d.getSeconds())
+        if (ts === window.lastCaptureSecond) {
+            window.captureSeq += 1
+            return ts + "_" + window.captureSeq
+        }
+        window.lastCaptureSecond = ts
+        window.captureSeq = 0
+        return ts
+    }
+
+    function capturePhoto() {
         var picturesDir = StandardPaths.writableLocation(StandardPaths.PicturesLocation)
-        var filePath = localPath(picturesDir) + "/NopteCam_" + timestamp + ".jpg"
+        var filePath = localPath(picturesDir) + "/NopteCam_" + makeTimestamp() + ".jpg"
         imageCapture.captureToFile(filePath)
     }
 
     function startRecording() {
-        var vd = new Date()
-        var vpad = function(n) { return n < 10 ? "0" + n : String(n) }
-        var vts = vd.getFullYear() + vpad(vd.getMonth() + 1) + vpad(vd.getDate()) + "_" +
-                  vpad(vd.getHours()) + vpad(vd.getMinutes()) + vpad(vd.getSeconds())
-        recorder.outputLocation = StandardPaths.writableLocation(StandardPaths.MoviesLocation) + "/NopteCam_" + vts + ".mp4"
+        recorder.recorderFailed = false
+        var moviesDir = StandardPaths.writableLocation(StandardPaths.MoviesLocation).toString()
+        if (moviesDir.endsWith("/"))
+            moviesDir = moviesDir.slice(0, -1)
+        recorder.outputLocation = moviesDir + "/NopteCam_" + makeTimestamp() + ".mp4"
         recorder.record()
     }
 
     function performCapture() {
-        if (!camera.active)
+        if (!camera.active || window.closePending)
             return
         if (window.videoMode) {
             if (!videoFixer.busy)
@@ -140,8 +182,59 @@ Window {
         onTriggered: window.photoFlashActive = false
     }
 
+    function deviceIdKey(device) {
+        if (!device || !device.id)
+            return ""
+        var raw = device.id
+        if (raw instanceof ArrayBuffer) {
+            if (raw.byteLength === 0)
+                return ""
+            var bytes = new Uint8Array(raw)
+            var out = ""
+            for (var i = 0; i < bytes.length; i++)
+                out += (bytes[i] < 16 ? "0" : "") + bytes[i].toString(16)
+            return out
+        }
+        return String(raw)
+    }
+
     MediaDevices {
         id: mediaDevices
+        onVideoInputsChanged: {
+            var inputs = mediaDevices.videoInputs
+            var currentId = window.deviceIdKey(camera.cameraDevice)
+            var found = false
+            if (currentId !== "") {
+                for (var i = 0; i < inputs.length; i++) {
+                    if (window.deviceIdKey(inputs[i]) === currentId) {
+                        found = true
+                        break
+                    }
+                }
+            }
+            if (!found) {
+                camera.cameraDevice = mediaDevices.defaultVideoInput
+                camera.pickBestFormat()
+                if (window.cameraWanted && window.deviceIdKey(camera.cameraDevice) !== "")
+                    camera.start()
+            }
+        }
+        onAudioInputsChanged: {
+            var inputs = mediaDevices.audioInputs
+            var currentId = window.deviceIdKey(audioInput.device)
+            var found = false
+            if (currentId !== "") {
+                for (var i = 0; i < inputs.length; i++) {
+                    if (window.deviceIdKey(inputs[i]) === currentId) {
+                        found = true
+                        break
+                    }
+                }
+            }
+            if (!found) {
+                audioInput.device = mediaDevices.defaultAudioInput
+            }
+        }
     }
 
     CaptureSession {
@@ -150,6 +243,8 @@ Window {
             id: camera
             cameraDevice: mediaDevices.defaultVideoInput
             function pickBestFormat() {
+                if (window.deviceIdKey(cameraDevice) === "")
+                    return
                 var formats = cameraDevice.videoFormats
                 var best = null
                 for (var i = 0; i < formats.length; i++) {
@@ -169,7 +264,8 @@ Window {
 
             Component.onCompleted: {
                 pickBestFormat()
-                active = true
+                if (window.deviceIdKey(cameraDevice) !== "")
+                    active = true
             }
         }
         imageCapture: ImageCapture {
@@ -180,17 +276,33 @@ Window {
         }
         recorder: MediaRecorder {
             id: recorder
+            property bool hadActiveRecording: false
+            property bool recorderFailed: false
             mediaFormat {
                 fileFormat: MediaFormat.MPEG4
                 videoCodec: MediaFormat.VideoCodec.H264
                 audioCodec: MediaFormat.AudioCodec.AAC
             }
             quality: MediaRecorder.NormalQuality
-            onErrorOccurred: (error, errorString) => console.log("Recorder error:", errorString)
+            onErrorOccurred: (error, errorString) => {
+                console.log("Recorder error:", errorString)
+                recorder.recorderFailed = true
+                if (window.closePending && !videoFixer.busy)
+                    Qt.callLater(window.close)
+            }
             onRecorderStateChanged: {
-                if (recorder.recorderState === MediaRecorder.StoppedState) {
-                    console.log("Video saved:", recorder.actualLocation)
-                    videoFixer.fix(recorder.actualLocation)
+                if (recorder.recorderState === MediaRecorder.RecordingState ||
+                    recorder.recorderState === MediaRecorder.PausedState) {
+                    recorder.hadActiveRecording = true
+                } else if (recorder.recorderState === MediaRecorder.StoppedState && recorder.hadActiveRecording) {
+                    recorder.hadActiveRecording = false
+                    var actual = recorder.actualLocation.toString()
+                    if (!recorder.recorderFailed && actual !== "") {
+                        console.log("Video saved:", recorder.actualLocation)
+                        videoFixer.fix(recorder.actualLocation)
+                    } else if (window.closePending) {
+                        Qt.callLater(window.close)
+                    }
                 }
             }
         }
@@ -218,11 +330,11 @@ Window {
                 height: Theme.dp(80)
                 color: "#80000000"
                 radius: Theme.dp(8)
-                visible: camera.connectionState !== Camera.ConnectedState
+                visible: camera.errorString !== "" || mediaDevices.videoInputs.length === 0
 
                 Text {
                     anchors.centerIn: parent
-                    text: camera.errorString !== "" ? camera.errorString : qsTr("Initializing camera / No camera found")
+                    text: camera.errorString !== "" ? camera.errorString : qsTr("No camera found")
                     color: Theme.foreground
                     font.pixelSize: Theme.fontSmall
                     horizontalAlignment: Text.AlignHCenter
@@ -284,7 +396,7 @@ Window {
                 anchors.centerIn: parent
                 color: Theme.foreground
                 font.pixelSize: Theme.fontMedium
-                text: qsTr("Processing video...")
+                text: window.closePending ? qsTr("Finishing video before exit...") : qsTr("Processing video...")
             }
         }
 
@@ -309,7 +421,7 @@ Window {
 
             Button {
                 id: takePhoto_VideoButton
-                enabled: camera.active && (window.videoMode ? !videoFixer.busy : imageCapture.readyForCapture) && !window.photoFlashActive
+                enabled: camera.active && (window.videoMode ? !videoFixer.busy : imageCapture.readyForCapture) && !window.photoFlashActive && !window.closePending
                 visible: !window.recordingUi
 
                 width: Theme.dp(72)
@@ -401,8 +513,10 @@ Window {
             iconSource: camera.active ? "resources/icons/eye-open.svg" : "resources/icons/eye-off.svg"
             onClicked: {
                 if (camera.active) {
+                    window.cameraWanted = false
                     camera.stop()
                 } else {
+                    window.cameraWanted = true
                     camera.start()
                 }
             }
