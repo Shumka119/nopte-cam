@@ -33,6 +33,9 @@ qt_add_qml_module(NopteCamApp
         ToastBanner.qml
         GridOverlay.qml
         ToggleRow.qml
+        AudioMeterBar.qml
+        FolderRow.qml
+        SliderRow.qml
     RESOURCES
         resources/icons/app-icon.svg
         resources/icons/image-icon.svg
@@ -48,6 +51,10 @@ qt_add_qml_module(NopteCamApp
     SOURCES
         src/VideoFixer.h
         src/VideoFixer.cpp
+        src/AudioLevelMonitor.h
+        src/AudioLevelMonitor.cpp
+        src/StorageHelper.h
+        src/StorageHelper.cpp
 )
 
 target_link_libraries(NopteCamApp PRIVATE

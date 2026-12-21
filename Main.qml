@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Window
 import QtQuick.Controls
+import QtQuick.Dialogs
 import QtMultimedia
 import QtCore
 import QtQuick.Effects
@@ -25,8 +26,6 @@ Window {
     property int countdownValue: 0
     property bool closePending: false
     property bool cameraWanted: true
-    property string lastCaptureSecond: ""
-    property int captureSeq: 0
     property string lastPhotoUrl: ""
 
     property bool menuOpen: false
@@ -56,6 +55,33 @@ Window {
         property alias audioMuted: audioInput.muted
         property string preferredCameraId: ""
         property string preferredMicId: ""
+        property string preferredFormatKey: ""
+        property string customPhotosDir: ""
+        property string customVideosDir: ""
+    }
+
+    StorageHelper {
+        id: storageHelper
+    }
+
+    FolderDialog {
+        id: photosFolderDialog
+        title: qsTr("Select photos folder")
+        currentFolder: storageHelper.toFileUrl(storageHelper.resolvePhotosDir(appSettings.customPhotosDir))
+        onAccepted: {
+            appSettings.customPhotosDir = storageHelper.toLocalPath(selectedFolder)
+            toastBanner.show(qsTr("Photos folder updated"), false)
+        }
+    }
+
+    FolderDialog {
+        id: videosFolderDialog
+        title: qsTr("Select videos folder")
+        currentFolder: storageHelper.toFileUrl(storageHelper.resolveVideosDir(appSettings.customVideosDir))
+        onAccepted: {
+            appSettings.customVideosDir = storageHelper.toLocalPath(selectedFolder)
+            toastBanner.show(qsTr("Videos folder updated"), false)
+        }
     }
 
     Component.onCompleted: {
@@ -103,41 +129,6 @@ Window {
         }
     }
 
-    function localPath(u) {
-        var s = u.toString()
-        var prefix = (Qt.platform.os === "windows") ? "file:///" : "file://"
-        if (s.indexOf(prefix) === 0)
-            s = s.substring(prefix.length)
-        return decodeURIComponent(s)
-    }
-
-    function fileUrl(path) {
-        var s = localPath(path).replace(/\\/g, "/")
-        if (s === "")
-            return ""
-        if (Qt.platform.os === "windows" && s.charAt(0) !== "/")
-            s = "/" + s
-        return "file://" + s
-    }
-
-    function makeTimestamp() {
-        var d = new Date()
-        var pad = function(n) { return n < 10 ? "0" + n : String(n) }
-        var ts = d.getFullYear() +
-                 pad(d.getMonth() + 1) +
-                 pad(d.getDate()) + "_" +
-                 pad(d.getHours()) +
-                 pad(d.getMinutes()) +
-                 pad(d.getSeconds())
-        if (ts === window.lastCaptureSecond) {
-            window.captureSeq += 1
-            return ts + "_" + window.captureSeq
-        }
-        window.lastCaptureSecond = ts
-        window.captureSeq = 0
-        return ts
-    }
-
     function deviceIdKey(device) {
         if (!device || !device.id)
             return ""
@@ -154,6 +145,12 @@ Window {
         return String(raw)
     }
 
+    function formatKey(fmt) {
+        if (!fmt || !fmt.resolution)
+            return ""
+        return fmt.resolution.width + "x" + fmt.resolution.height + "@" + Math.round(fmt.maxFrameRate)
+    }
+
     function findDeviceById(devicesList, targetId) {
         if (!targetId || targetId === "")
             return null
@@ -165,17 +162,12 @@ Window {
     }
 
     function capturePhoto() {
-        var picturesDir = StandardPaths.writableLocation(StandardPaths.PicturesLocation)
-        var filePath = localPath(picturesDir) + "/NopteCam_" + makeTimestamp() + ".jpg"
-        imageCapture.captureToFile(filePath)
+        imageCapture.captureToFile(storageHelper.nextPhotoPath(appSettings.customPhotosDir))
     }
 
     function startRecording() {
         recorder.recorderFailed = false
-        var moviesDir = StandardPaths.writableLocation(StandardPaths.MoviesLocation).toString()
-        if (moviesDir.endsWith("/"))
-            moviesDir = moviesDir.slice(0, -1)
-        recorder.outputLocation = moviesDir + "/NopteCam_" + makeTimestamp() + ".mp4"
+        recorder.outputLocation = storageHelper.nextVideoUrl(appSettings.customVideosDir)
         recorder.record()
     }
 
@@ -360,19 +352,31 @@ Window {
                 if (window.deviceIdKey(cameraDevice) === "")
                     return
                 var formats = cameraDevice.videoFormats
-                var best = null
+                var preferredKey = appSettings.preferredFormatKey
+                var preferredMatch = null
+                var bestHighFps = null
+                var bestAny = null
+
                 for (var i = 0; i < formats.length; i++) {
                     var f = formats[i]
-                    if (f.maxFrameRate < 29)
-                        continue
-                    if (best === null ||
-                        f.resolution.width * f.resolution.height > best.resolution.width * best.resolution.height)
-                        best = f
+                    if (preferredKey !== "" && window.formatKey(f) === preferredKey) {
+                        if (preferredMatch === null || f.minFrameRate > preferredMatch.minFrameRate)
+                            preferredMatch = f
+                    }
+                    var pixels = f.resolution.width * f.resolution.height
+                    if (bestAny === null || pixels > bestAny.resolution.width * bestAny.resolution.height)
+                        bestAny = f
+                    if (f.maxFrameRate >= 29) {
+                        if (bestHighFps === null || pixels > bestHighFps.resolution.width * bestHighFps.resolution.height)
+                            bestHighFps = f
+                    }
                 }
-                if (best !== null) {
-                    cameraFormat = best
-                    console.log("Using format:", best.resolution.width + "x" + best.resolution.height,
-                                "fps", best.minFrameRate + "-" + best.maxFrameRate, "pixelFormat", best.pixelFormat)
+
+                var chosen = preferredMatch !== null ? preferredMatch : (bestHighFps !== null ? bestHighFps : bestAny)
+                if (chosen !== null) {
+                    cameraFormat = chosen
+                    console.log("Using format:", chosen.resolution.width + "x" + chosen.resolution.height,
+                                "fps", chosen.minFrameRate + "-" + chosen.maxFrameRate, "pixelFormat", chosen.pixelFormat)
                 }
             }
 
@@ -393,7 +397,7 @@ Window {
             }
             onImageSaved: (requestId, fileName) => {
                 console.log(fileName)
-                window.lastPhotoUrl = window.fileUrl(fileName)
+                window.lastPhotoUrl = storageHelper.toFileUrl(fileName).toString()
                 toastBanner.show(qsTr("Photo saved"), false)
             }
             onErrorOccurred: (requestId, error, message) => {
@@ -659,9 +663,11 @@ Window {
                     }
 
                     onClicked: {
-                        var dir = window.videoMode ? StandardPaths.MoviesLocation : StandardPaths.PicturesLocation
-                        var url = window.fileUrl(StandardPaths.writableLocation(dir))
-                        if (url === "")
+                        var dir = window.videoMode
+                            ? storageHelper.resolveVideosDir(appSettings.customVideosDir)
+                            : storageHelper.resolvePhotosDir(appSettings.customPhotosDir)
+                        var url = storageHelper.toFileUrl(dir)
+                        if (url.toString() === "")
                             return
                         if (!Qt.openUrlExternally(url)) {
                             console.warn("Failed to open gallery folder:", url)
@@ -763,14 +769,32 @@ Window {
         recordingUi: window.recordingUi
         mirrorPreview: window.mirrorPreview
         gridEnabled: window.gridEnabled
+        photosDirDisplay: storageHelper.displayPath(appSettings.customPhotosDir, storageHelper.defaultPhotosDir)
+        videosDirDisplay: storageHelper.displayPath(appSettings.customVideosDir, storageHelper.defaultVideosDir)
+        hasCustomPhotosDir: appSettings.customPhotosDir !== ""
+        hasCustomVideosDir: appSettings.customVideosDir !== ""
         devices: mediaDevices
         audio: audioInput
         cam: camera
         onCloseRequested: window.menuOpen = false
         onMirrorToggled: (enabled) => window.mirrorPreview = enabled
         onGridToggled: (enabled) => window.gridEnabled = enabled
-        onCameraSelected: (deviceId) => appSettings.preferredCameraId = deviceId
+        onCameraSelected: (deviceId) => {
+            appSettings.preferredCameraId = deviceId
+            camera.pickBestFormat()
+        }
         onMicSelected: (deviceId) => appSettings.preferredMicId = deviceId
+        onFormatSelected: (key) => appSettings.preferredFormatKey = key
+        onBrowsePhotosRequested: photosFolderDialog.open()
+        onResetPhotosRequested: {
+            appSettings.customPhotosDir = ""
+            toastBanner.show(qsTr("Photos folder reset to default"), false)
+        }
+        onBrowseVideosRequested: videosFolderDialog.open()
+        onResetVideosRequested: {
+            appSettings.customVideosDir = ""
+            toastBanner.show(qsTr("Videos folder reset to default"), false)
+        }
     }
 
     CountdownOverlay {

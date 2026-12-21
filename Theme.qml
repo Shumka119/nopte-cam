@@ -26,6 +26,7 @@ QtObject {
     readonly property color accentOn: "#802fa04f"
     readonly property color accentOnSolid: "#2fa04f"
     readonly property color accentMuted: "#6b2a2a"
+    readonly property color meterWarn: "#e6b800"
     readonly property color toastError: "#cc9b2c2c"
 
     readonly property int fontTitle: dp(32)
