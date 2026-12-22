@@ -4,13 +4,15 @@ project(NopteCam VERSION 0.1 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+include(GNUInstallDirs)
+
 find_package(Qt6 REQUIRED COMPONENTS Core Gui Quick Multimedia QuickControls2)
 
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 set(CMAKE_AUTOUIC ON)
 
-add_executable(NopteCamApp
+add_executable(NopteCamApp WIN32
     src/main.cpp
 )
 
@@ -66,5 +68,19 @@ target_link_libraries(NopteCamApp PRIVATE
 )
 
 target_include_directories(NopteCamApp PRIVATE src)
+
+install(TARGETS NopteCamApp
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+)
+
+if(UNIX AND NOT APPLE)
+    install(FILES resources/noptecam.desktop
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/applications
+    )
+    install(FILES resources/icons/app-icon.svg
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps
+        RENAME noptecam.svg
+    )
+endif()
 
 

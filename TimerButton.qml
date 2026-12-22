@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 
@@ -61,26 +62,27 @@ AppButton {
 
                 delegate: ItemDelegate {
                     id: optionDelegate
+                    required property int modelData
                     width: parent.width
                     height: Theme.dp(44)
 
                     contentItem: Text {
-                        text: modelData === 0 ? qsTr("Off") : modelData + "s"
+                        text: optionDelegate.modelData === 0 ? qsTr("Off") : optionDelegate.modelData + "s"
                         color: Theme.foreground
                         font.pixelSize: Theme.fontMedium
-                        font.bold: control.delay === modelData
+                        font.bold: control.delay === optionDelegate.modelData
                         verticalAlignment: Text.AlignVCenter
                         leftPadding: Theme.dp(8)
                     }
 
                     background: Rectangle {
                         radius: Theme.dp(12)
-                        color: control.delay === modelData ? Theme.controlHighlight
+                        color: control.delay === optionDelegate.modelData ? Theme.controlHighlight
                                : (optionDelegate.hovered ? Theme.control : "transparent")
                     }
 
                     onClicked: {
-                        control.delaySelected(modelData)
+                        control.delaySelected(optionDelegate.modelData)
                         timerPopup.close()
                     }
                 }

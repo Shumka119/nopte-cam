@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 
@@ -47,12 +48,14 @@ ComboBox {
     }
 
     delegate: ItemDelegate {
+        id: delegateItem
+        required property int index
         width: control.width - Theme.dp(16)
         height: Theme.dp(44)
         highlighted: control.highlightedIndex === index
 
         contentItem: Text {
-            text: control.textAt(index)
+            text: control.textAt(delegateItem.index)
             color: Theme.foreground
             font.pixelSize: Theme.fontSmall
             elide: Text.ElideRight
@@ -61,7 +64,7 @@ ComboBox {
 
         background: Rectangle {
             radius: Theme.dp(12)
-            color: parent.highlighted ? Theme.controlHighlight : "transparent"
+            color: delegateItem.highlighted ? Theme.controlHighlight : "transparent"
         }
     }
 

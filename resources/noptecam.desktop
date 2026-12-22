@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=NopteCam
+GenericName=Camera
+Comment=Cross-platform camera app for photo capture and video recording
+Exec=NopteCamApp
+Icon=noptecam
+Terminal=false
+Categories=AudioVideo;Video;Recorder;Qt;
+StartupWMClass=NopteCamApp

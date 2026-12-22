@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Qt 6 and build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential cmake ninja-build pkg-config libgl1-mesa-dev \
+            qt6-base-dev qt6-declarative-dev qt6-declarative-dev-tools \
+            qt6-multimedia-dev qml6-module-qtquick qml6-module-qtquick-controls \
+            qml6-module-qtquick-dialogs qml6-module-qtquick-effects \
+            qml6-module-qtquick-layouts qml6-module-qtquick-window \
+            qml6-module-qtcore qml6-module-qtmultimedia
+
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build
+
+      - name: Lint QML
+        run: cmake --build build --target NopteCamApp_qmllint
+
+      - name: Verify install layout
+        run: |
+          cmake --install build --prefix build/install-test
+          test -x build/install-test/bin/NopteCamApp
+          test -f build/install-test/share/applications/noptecam.desktop
+          test -f build/install-test/share/icons/hicolor/scalable/apps/noptecam.svg
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Qt 6
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.*'
+          arch: 'win64_msvc2022_64'
+          modules: 'qtmultimedia'
+
+      - name: Setup MSVC environment
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build
